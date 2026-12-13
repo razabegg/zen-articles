@@ -1,0 +1,7 @@
+{
+  "crons": [
+    { "path": "/api/cron/autopilot", "schedule": "17 13 * * *" },
+    { "path": "/api/cron/autopilot?run=2", "schedule": "17 15 * * *" },
+    { "path": "/api/cron/autopilot?run=3", "schedule": "17 17 * * *" }
+  ]
+}
