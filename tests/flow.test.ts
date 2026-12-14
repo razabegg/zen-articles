@@ -86,7 +86,7 @@ describe("Zen Articles", () => {
     const a = (await getArticle(String(r.articleId)))!;
     expect(a.status).toBe("draft");
     expect(a.review).toMatchObject({ passed: true, issues: [], problems: [] });
-    expect(notices[0].subject).toMatch(/^New guide to review: /);
+    expect(notices[0].subject).toMatch(/^Ready for your approval: /);
     expect(await runDailyArticle(google, notify)).toMatchObject({ status: "already ran today" });
   });
 
