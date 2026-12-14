@@ -9,7 +9,7 @@ Anything it can't verify is taken out before it goes live. Your AI key, your sit
 
 [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Frazabegg%2Fzen-articles&env=DATABASE_URL,ADMIN_PASSWORD,CRON_SECRET,OPENROUTER_API_KEY,SITE_URL&envDescription=Postgres%20URL%2C%20an%20admin%20password%2C%20a%20random%20cron%20secret%2C%20your%20AI%20key%20and%20your%20site%20address&envLink=https%3A%2F%2Fgithub.com%2Frazabegg%2Fzen-articles%2Fblob%2Fmain%2Fdocs%2Fdeploy.md&project-name=zen-articles)
 
-[Quick start](#quick-start) · [How it works](docs/how-it-works.md) · [Raza Begg SEO](docs/raza-begg-seo.md) · [Publish to WordPress or GitHub](docs/publishing.md) · [AI agents (MCP)](docs/agents.md) · [Rank and rent](docs/rank-and-rent.md) · [FAQ](docs/faq.md)
+[Quick start](#quick-start) · [**Start here: step by step**](docs/getting-started.md) · [How it works](docs/how-it-works.md) · [Raza Begg SEO](docs/raza-begg-seo.md) · [Publish to WordPress or GitHub](docs/publishing.md) · [AI agents (MCP)](docs/agents.md) · [Rank and rent](docs/rank-and-rent.md) · [FAQ](docs/faq.md)
 
 <img src="docs/images/dashboard.png" alt="Zen Articles dashboard: daily autopilot setting and a list of guides with their check results" width="860">
 
