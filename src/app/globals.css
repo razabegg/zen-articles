@@ -6,9 +6,30 @@
   --ok-bg: #D1FAE5; --ok: #047857; --warn-bg: #FEF3C7; --warn: #B45309; --bad-bg: #FEE2E2; --bad: #B91C1C;
   --radius: 20px; --font: "Nunito Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --shadow: 0 1px 2px rgba(15,23,42,.04), 0 4px 16px rgba(15,23,42,.04);
+  --text-scale: 1;
 }
+/* Dark palette: follows the system setting unless the visitor picks Light, or picks Dark directly. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #0B1120; --card: #111A2E; --ink: #E2E8F0; --soft: #CBD5E1; --muted: #94A3B8; --line: #1E293B; --line-strong: #334155;
+    --brand: #60A5FA; --brand-dark: #3B82F6; --brand-soft: #1E3A8A; --brand-ink: #0B1120; --ok-bg: #064E3B; --ok: #6EE7B7; --warn-bg: #451A03; --warn: #FCD34D; --bad-bg: #450A0A; --bad: #FCA5A5;
+    --shadow: none; }
+}
+:root[data-theme="dark"] { --bg: #0B1120; --card: #111A2E; --ink: #E2E8F0; --soft: #CBD5E1; --muted: #94A3B8; --line: #1E293B; --line-strong: #334155;
+  --brand: #60A5FA; --brand-dark: #3B82F6; --brand-soft: #1E3A8A; --brand-ink: #0B1120; --ok-bg: #064E3B; --ok: #6EE7B7; --warn-bg: #451A03; --warn: #FCD34D; --bad-bg: #450A0A; --bad: #FCA5A5;
+  --shadow: none; }
+:root[data-text="large"] { --text-scale: 1.125; }
+:root[data-text="xlarge"] { --text-scale: 1.25; }
 * { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: 100%; font-size: calc(100% * var(--text-scale)); }
+/* Display control (theme and text size), fixed bottom-left on every page */
+.display-ctl { position: fixed; left: 14px; bottom: 14px; z-index: 30; }
+.display-toggle { min-height: 40px; padding: 0 14px; font-size: .95rem; box-shadow: var(--shadow); }
+.display-panel { position: absolute; left: 0; bottom: 48px; width: min(300px, calc(100vw - 28px)); margin: 0; padding: 16px; }
+.display-group { margin-bottom: 12px; }
+.display-group strong { display: block; margin-bottom: 6px; }
+.display-opt { min-height: 40px; padding: 0 12px; border-radius: 12px; border: 2px solid var(--line-strong); background: var(--card); color: var(--ink); font: inherit; font-size: .95rem; font-weight: 700; cursor: pointer; }
+.display-opt.on { border-color: var(--brand); background: var(--brand-soft); color: var(--brand); }
+
 body { margin: 0; background: var(--bg); color: var(--ink); font: 1.0625rem/1.6 var(--font); -webkit-font-smoothing: antialiased; }
 a { color: var(--brand); font-weight: 600; }
 h1, h2, h3 { line-height: 1.2; margin: 0 0 .5em; color: var(--ink); letter-spacing: -0.01em; }

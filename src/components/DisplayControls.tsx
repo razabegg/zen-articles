@@ -1,0 +1,65 @@
+"use client";
+import { useEffect, useState } from "react";
+
+/* Per-visitor display settings. Saved in this browser only (localStorage), applied before first paint
+   by the script in app/layout.tsx. If storage is blocked, the page still works with the defaults. */
+type Theme = "system" | "light" | "dark";
+type Text = "standard" | "large" | "xlarge";
+
+const read = (key: string) => { try { return localStorage.getItem(key); } catch { return null; } };
+const write = (key: string, value: string) => { try { localStorage.setItem(key, value); } catch { /* storage blocked */ } };
+
+export default function DisplayControls() {
+  const [open, setOpen] = useState(false);
+  const [theme, setTheme] = useState<Theme>("system");
+  const [text, setText] = useState<Text>("standard");
+
+  useEffect(() => {
+    setTheme(((read("za-theme") as Theme) || "system"));
+    setText(((read("za-text") as Text) || "standard"));
+  }, []);
+
+  const pickTheme = (t: Theme) => {
+    setTheme(t);
+    write("za-theme", t);
+    if (t === "system") delete document.documentElement.dataset.theme;
+    else document.documentElement.dataset.theme = t;
+  };
+
+  const pickText = (s: Text) => {
+    setText(s);
+    write("za-text", s);
+    if (s === "standard") delete document.documentElement.dataset.text;
+    else document.documentElement.dataset.text = s;
+  };
+
+  const opt = (active: boolean) => `display-opt${active ? " on" : ""}`;
+
+  return (
+    <div className="display-ctl">
+      <button type="button" className="btn secondary display-toggle" aria-expanded={open} aria-controls="display-panel" onClick={() => setOpen(!open)}>
+        Display
+      </button>
+      {open && (
+        <div id="display-panel" className="display-panel card" role="group" aria-label="Display settings">
+          <div className="display-group">
+            <strong>Theme</strong>
+            <div className="row">
+              <button type="button" className={opt(theme === "system")} aria-pressed={theme === "system"} onClick={() => pickTheme("system")}>System</button>
+              <button type="button" className={opt(theme === "light")} aria-pressed={theme === "light"} onClick={() => pickTheme("light")}>Light</button>
+              <button type="button" className={opt(theme === "dark")} aria-pressed={theme === "dark"} onClick={() => pickTheme("dark")}>Dark</button>
+            </div>
+          </div>
+          <div className="display-group">
+            <strong>Text size</strong>
+            <div className="row">
+              <button type="button" className={opt(text === "standard")} aria-pressed={text === "standard"} onClick={() => pickText("standard")}>Standard</button>
+              <button type="button" className={opt(text === "large")} aria-pressed={text === "large"} onClick={() => pickText("large")}>Large</button>
+              <button type="button" className={opt(text === "xlarge")} aria-pressed={text === "xlarge"} onClick={() => pickText("xlarge")}>Extra large</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
