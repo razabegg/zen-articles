@@ -13,6 +13,7 @@ import { isTransientAiError } from "@/engine/stream";
 import { CATEGORIES, readinessProblems, slugify, titleCase, wordCount, type ArticleDraft, type Faq } from "@/engine/types";
 import { formatFor, searchIntent, seoAudit, seoSummary, type PageFormat, type SeoReport } from "@/engine/rbseo";
 import { pingIndexNow } from "./indexnow";
+import { approvalHtml, approvalText, type ApprovalEmail, type Section } from "./email-html";
 
 export interface ArticleRow extends ArticleDraft {
   id: string; category: string; status: "draft" | "published" | "archived"; review: Review | null; confirmed: boolean;
@@ -247,7 +248,7 @@ async function countAttempt(): Promise<number> {
   return (await q<{ tries: number }>("INSERT INTO za_runs(day, tries) VALUES ($1, 1) ON CONFLICT (day) DO UPDATE SET tries = za_runs.tries + 1 RETURNING tries", [today()]))[0].tries;
 }
 
-export interface Notifier { (subject: string, text: string): Promise<void> }
+export interface Notifier { (subject: string, text: string, html?: string): Promise<void> }
 
 /** Runs from the cron 3 times each morning. Writes one guide a day; in publish mode, publishes it when every code check is clean. */
 export async function runDailyArticle(fetchImpl: typeof fetch = fetch, notify: Notifier = notifyOwner): Promise<Record<string, unknown>> {
@@ -292,27 +293,35 @@ async function finishDaily(mode: string, id: string, topicQuery: string, rv: Rev
   }
   const a = await getArticle(id);
   const profile = await getProfile();
-  const lines = [
-    published ? `Published: ${profile.url}/guides/${a?.slug}${rv.proofread.ok ? "" : "\n(The AI proofread didn't answer today, so it went out on the code checks alone. Worth a quick read.)"}`
-      : `Ready for your review: ${profile.url}/admin/articles/${id}${mode === "publish" ? `\nNot published automatically because: ${blocked || "some checks need a person (below)"}` : ""}`,
-    "", `Search topic: "${topicQuery}"`, `Length: ${a ? wordCount(`${a.intro} ${a.body_md}`).toLocaleString("en-US") : 0} words`,
-    `Proofread: ${rv.proofread.ok ? `done (${rv.proofread.changes.length} fixes)` : `not done: ${rv.proofread.error}`}`,
-    `Cross-check: ${rv.issues.length ? `${rv.issues.length} item(s) to confirm` : "every price, date, phone number and link matches your facts ✓"}`,
-    ...rv.issues.slice(0, 8).map((i) => `  • ${i.text}: ${i.detail}`),
-    ...(rv.corrections?.length ? [`Fixed automatically (${rv.corrections.length}):`, ...rv.corrections.slice(0, 8).map((c) => `  • ${c}`)] : []),
-    ...(rv.seo ? [`Raza Begg SEO: ${seoSummary(rv.seo)}`] : []),
-    ...(rv.axis ? [`Google Axis: ${axisSummary(rv.axis)}`, ...rv.axis.findings.filter((f) => f.level !== "low").slice(0, 6).map((f) => `  • [${f.level}] ${f.rule}: ${f.detail}`)] : []),
-    ...(rv.problems.length ? ["Before publishing:", ...rv.problems.slice(0, 8).map((p) => `  • ${p}`)] : []),
-  ];
-  await notify(`${published ? "Published" : "New guide to review"}: ${a?.title ?? topicQuery}`, lines.join("\n"));
+  const review = `${profile.url}/admin/articles/${id}`;
+  const guideUrl = `${profile.url}/guides/${a?.slug}`;
+  const email: ApprovalEmail = {
+    headline: published ? `Published: ${a?.title ?? topicQuery}` : `Ready for your approval: ${a?.title ?? topicQuery}`,
+    href: published ? guideUrl : review,
+    buttonLabel: published ? "View the live guide" : "Review and approve",
+    sections: [
+      published
+        ? { tone: rv.proofread.ok ? "ok" : "warn", title: "Status", items: [`Live at ${guideUrl}`, ...(rv.proofread.ok ? [] : ["The AI proofread didn't answer today, so it went out on the code checks alone. Worth a quick read."])] }
+        : { tone: "info", title: "Status", items: [`Not published yet. Approve it at ${review}`, ...(mode === "publish" ? [`Not published automatically because: ${blocked || "some checks need a person"}`] : [])] },
+      { tone: "info", title: "Search topic", items: [`"${topicQuery}"`] },
+      { tone: "info", title: "Length", items: [`${a ? wordCount(`${a.intro} ${a.body_md}`).toLocaleString("en-US") : 0} words`] },
+      { tone: rv.proofread.ok ? "ok" : "warn", title: "Proofread", items: [rv.proofread.ok ? `Done (${rv.proofread.changes.length} fixes)` : `Not done: ${rv.proofread.error}`] },
+      { tone: rv.issues.length ? "warn" : "ok", title: "Cross-check", items: rv.issues.length ? [`${rv.issues.length} item(s) to confirm`, ...rv.issues.slice(0, 8).map((i) => `${i.text}: ${i.detail}`)] : ["Every price, date, phone number and link matches your facts"] },
+      { tone: "info", title: `Fixed automatically (${rv.corrections?.length ?? 0})`, items: (rv.corrections ?? []).slice(0, 8) },
+      ...(rv.seo ? [{ tone: seoBlocking(rv.seo) ? "bad" : "ok", title: "Raza Begg SEO", items: [seoSummary(rv.seo)] } as Section] : []),
+      ...(rv.axis ? [{ tone: rv.axis.blocking ? "bad" : rv.axis.findings.some((f) => f.level !== "low") ? "warn" : "ok", title: "Google Axis", items: [axisSummary(rv.axis), ...rv.axis.findings.filter((f) => f.level !== "low").slice(0, 6).map((f) => `[${f.level}] ${f.rule}: ${f.detail}`)] } as Section] : []),
+      { tone: "bad", title: "Before publishing", items: rv.problems.slice(0, 8) },
+    ],
+  };
+  await notify(email.headline, approvalText(email), approvalHtml(email));
   return { status: published ? "published" : "drafted", articleId: id, published, attempt };
 }
 
 /** Email the owner through an optional webhook (Zapier/Make/n8n) or Resend. Silent if neither is set. */
-export async function notifyOwner(subject: string, text: string): Promise<void> {
+export async function notifyOwner(subject: string, text: string, html?: string): Promise<void> {
   try {
     if (process.env.NOTIFY_WEBHOOK_URL) await fetch(process.env.NOTIFY_WEBHOOK_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ subject, text }), signal: AbortSignal.timeout(10_000) });
-    if (process.env.RESEND_API_KEY && process.env.NOTIFY_EMAIL) await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Content-Type": "application/json" }, body: JSON.stringify({ from: process.env.NOTIFY_FROM || "Zen Articles <onboarding@resend.dev>", to: process.env.NOTIFY_EMAIL, subject, text }), signal: AbortSignal.timeout(10_000) });
+    if (process.env.RESEND_API_KEY && process.env.NOTIFY_EMAIL) await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Content-Type": "application/json" }, body: JSON.stringify({ from: process.env.NOTIFY_FROM || "Zen Articles <onboarding@resend.dev>", to: process.env.NOTIFY_EMAIL, subject, text, ...(html ? { html } : {}) }), signal: AbortSignal.timeout(10_000) });
   } catch (e) { console.error("[notify]", (e as Error).message); }
   await setSetting("last_notice", { subject, at: new Date().toISOString() }).catch(() => undefined);
 }
