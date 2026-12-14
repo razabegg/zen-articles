@@ -12,7 +12,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const licence = await currentLicence().catch(() => null);
   return (
     <>
-      {!licence && <div className="banner">Unlicensed copy. <a href={BUY_URL} target="_blank" rel="noopener">Get a lifetime licence for $1</a>, then paste the key in Setup.</div>}
+      {!licence && <div className="banner">Unlicensed copy. <a href={BUY_URL} target="_blank" rel="noopener">Get a lifetime licence</a>, then paste the key in Setup.</div>}
       <nav className="admin" aria-label="Admin">
         <Link className="brand" href="/admin">🪷 Zen Articles</Link>
         <Link href="/admin">Dashboard</Link>

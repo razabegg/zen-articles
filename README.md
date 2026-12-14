@@ -5,7 +5,7 @@
 **Daily SEO pages written from *your* verified facts: landing pages for buyers, guides for researchers. Drafted, proofread, cross-checked, self-corrected and published to your site.**
 
 Every price, date, phone number and link is checked in code against what you've confirmed is true.
-Anything it can't verify is taken out before it goes live. Your AI key, your site, one-time $1 licence.
+Anything it can't verify is taken out before it goes live. Your AI key, your site, one-time licence.
 
 [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Frazabegg%2Fzen-articles&env=DATABASE_URL,ADMIN_PASSWORD,CRON_SECRET,OPENROUTER_API_KEY,SITE_URL&envDescription=Postgres%20URL%2C%20an%20admin%20password%2C%20a%20random%20cron%20secret%2C%20your%20AI%20key%20and%20your%20site%20address&envLink=https%3A%2F%2Fgithub.com%2Frazabegg%2Fzen-articles%2Fblob%2Fmain%2Fdocs%2Fdeploy.md&project-name=zen-articles)
 
@@ -33,7 +33,7 @@ Most AI writers produce fluent text and leave you to find the made-up numbers. Z
 | AI answer engines (AEO/GEO) | Not considered | Answer-first intros, FAQ structured data, IndexNow, and a share kit for Reddit, X, LinkedIn, YouTube Shorts and Medium |
 | Publishing | Copy and paste | Built-in `/guides` pages, **WordPress**, or **GitHub** Markdown (Next.js, Astro, Hugo…) |
 | AI agents | Rare | **MCP server**, REST API and OpenAPI: Claude, ChatGPT, Cursor, Grok and your own agents |
-| Cost | Monthly subscription | Your own AI key (free models work) + **$1 lifetime licence** |
+| Cost | Monthly subscription | Your own AI key (free models work) + **lifetime licence** |
 
 ## What a day looks like
 
@@ -107,10 +107,10 @@ One deploy per site, each with its own facts, towns and autopilot. Guides only s
 
 ## Licence
 
-Zen Articles is **source-available with a paid lifetime licence: $1**, once, for every site you run.
+Zen Articles is **source-available with a paid lifetime licence**, one-time payment, for every site you run.
 Everything works before you buy; an unlicensed copy shows a small notice in the admin area. Paste your key in **Setup → Licence** to remove it.
 
-**[Get a lifetime licence for $1 →](#licence)** *(checkout link coming at launch)*
+**[Get a lifetime licence →](#licence)** *(checkout link coming at launch)*
 
 Full terms: [LICENSE.md](LICENSE.md).
 

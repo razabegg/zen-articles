@@ -10,7 +10,7 @@ Rank and rent works when a site ranks for local service searches and stays trust
 
 ## One deploy per site
 
-Each site gets its own Zen Articles deployment and database, with its own facts, towns and schedule. With Neon or Supabase, a database per site is free. One $1 licence covers all of them.
+Each site gets its own Zen Articles deployment and database, with its own facts, towns and schedule. With Neon or Supabase, a database per site is free. One licence covers all of them.
 
 1. Deploy (see [deploy.md](deploy.md)). Name the Vercel project after the site.
 2. In **Setup**, add the niche, the towns as **Area served**, the services, and a placeholder phone number if the site isn't rented yet, or the renter's number once it is.

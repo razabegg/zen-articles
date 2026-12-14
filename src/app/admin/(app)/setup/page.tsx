@@ -107,7 +107,7 @@ export default async function Setup({ searchParams }: { searchParams: Promise<Re
       <section className="card" aria-labelledby="lic-h">
         <h2 id="lic-h">5. Licence</h2>
         {licence ? <p className="note ok">✓ Lifetime licence for {licence.email} (issued {licence.issued}).</p>
-          : <p className="note warn">Unlicensed. Everything works; a licence removes the notice and supports development. <a href={BUY_URL} target="_blank" rel="noopener">Get a lifetime licence for $1</a>.</p>}
+          : <p className="note warn">Unlicensed. Everything works; a licence removes the notice and supports development. <a href={BUY_URL} target="_blank" rel="noopener">Get a lifetime licence</a>.</p>}
         <form action={saveLicence} className="row">
           <label htmlFor="licence" className="sr-only">Licence key</label>
           <input id="licence" name="licence" defaultValue={savedKey} placeholder="ZA1.…" style={{ flex: 1, minWidth: 220 }} />
