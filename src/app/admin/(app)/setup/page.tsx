@@ -1,9 +1,11 @@
 import { Notice } from "@/components/Notice";
-import { addFact, deleteFact, saveLicence, saveProfile, saveTargets } from "../../actions";
+import { addFact, deleteFact, saveAiChain, saveLicence, saveProfile, saveTargets } from "../../actions";
 import { getFacts, getProfile, getSetting, getTargets } from "@/lib/settings";
 import { currentLicence } from "@/lib/licence";
 import { BUY_URL } from "@/lib/licence-core";
-import { aiConfig } from "@/lib/ai";
+import { aiChain, hasKey } from "@/lib/ai";
+import { MODEL_CATALOG, TIER_LABEL, catalogKey } from "@/lib/ai-catalog";
+import { MAX_CHAIN, type ChainEntry } from "@/engine/aichain";
 
 const KINDS: { key: string; label: string; hint: string }[] = [
   { key: "service", label: "Service", hint: "What you offer, e.g. Roof repair. Topics are built from these." },
@@ -17,7 +19,8 @@ const KINDS: { key: string; label: string; hint: string }[] = [
 export default async function Setup({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
   const [p, facts, t, licence, savedKey] = await Promise.all([getProfile(), getFacts(), getTargets(), currentLicence(), getSetting<string>("licence_key", "")]);
-  const ai = aiConfig();
+  const chain = await aiChain();
+  const savedChain = await getSetting<ChainEntry[]>("ai_chain", []);
   return (
     <>
       <h1>Setup</h1>
@@ -99,9 +102,53 @@ export default async function Setup({ searchParams }: { searchParams: Promise<Re
       </section>
 
       <section className="card" aria-labelledby="ai-h">
-        <h2 id="ai-h">4. AI</h2>
-        <p>{ai.provider ? <>✓ Connected: <strong>{ai.provider}</strong>, model <code>{ai.model}</code>.</> : <>Not connected.</>}</p>
-        <p className="small soft">Set these in your host&apos;s environment settings: <code>OPENROUTER_API_KEY</code> (or <code>XAI_API_KEY</code>, <code>OPENAI_API_KEY</code> + optional <code>OPENAI_BASE_URL</code>, or <code>OLLAMA_BASE_URL</code>), and optionally <code>AI_MODEL</code>. Your key, your bill: Zen Articles never sees it.</p>
+        <h2 id="ai-h">4. AI models</h2>
+        <p className="small soft">Choose the models to use, in order. If the first is slow, busy or fails, the next one is tried, so one slow model doesn&apos;t stop the daily guide. Up to {MAX_CHAIN} models.</p>
+        {chain.length ? <p>Now using: {chain.map((e, i) => <span key={i}>{i > 0 && " → "}<code>{e.model}</code></span>)}</p> : <p className="note warn">No model is connected yet. Choose one below and save.</p>}
+        {savedChain.filter((e) => !hasKey(e.provider)).map((e) => <p key={e.provider + e.model} className="note warn">{e.model}: no {e.provider} key is set in your host&apos;s environment settings, so it is skipped.</p>)}
+        <form action={saveAiChain}>
+          {Array.from({ length: MAX_CHAIN }).map((_, i) => {
+            const saved = savedChain[i];
+            const inCatalog = !!saved && MODEL_CATALOG.some((o) => catalogKey(o) === catalogKey(saved));
+            const selected = inCatalog && saved ? catalogKey(saved) : saved ? "custom" : "";
+            return (
+              <fieldset key={i} className="card" style={{ marginBottom: 12 }}>
+                <legend><strong>{i === 0 ? "Primary model" : `Fallback ${i}`}</strong></legend>
+                <div className="grid2">
+                  <div className="field">
+                    <label htmlFor={`pick_${i}`}>Model</label>
+                    <select id={`pick_${i}`} name={`pick_${i}`} defaultValue={selected}>
+                      <option value="">None</option>
+                      {(["free", "open", "paid"] as const).map((t) => (
+                        <optgroup key={t} label={TIER_LABEL[t]}>
+                          {MODEL_CATALOG.filter((o) => o.tier === t).map((o) => <option key={catalogKey(o)} value={catalogKey(o)}>{o.label}</option>)}
+                        </optgroup>
+                      ))}
+                      <option value="custom">Other (type a model ID)</option>
+                    </select>
+                  </div>
+                  <div className="field">
+                    <label htmlFor={`custom_model_${i}`}>Other: model ID (only if you chose Other)</label>
+                    <input id={`custom_model_${i}`} name={`custom_model_${i}`} defaultValue={selected === "custom" && saved ? saved.model : ""} placeholder="e.g. qwen/qwen-2.5-72b-instruct:free" />
+                    <label htmlFor={`custom_provider_${i}`} style={{ marginTop: 8 }}>Provider for that model</label>
+                    <select id={`custom_provider_${i}`} name={`custom_provider_${i}`} defaultValue={selected === "custom" && saved ? saved.provider : "openrouter"}>
+                      <option value="openrouter">OpenRouter</option>
+                      <option value="xai">xAI</option>
+                      <option value="openai">OpenAI (or compatible)</option>
+                      <option value="ollama">Ollama (your machine)</option>
+                    </select>
+                  </div>
+                </div>
+              </fieldset>
+            );
+          })}
+          <p className="small soft">Free and open models change often. Use <strong>Save and test</strong> to check each one answers before you rely on it. Each test sends one tiny request.</p>
+          <div className="row">
+            <button className="btn" name="test" value="0">Save</button>
+            <button className="btn secondary" name="test" value="1">Save and test</button>
+          </div>
+        </form>
+        <p className="small soft" style={{ marginTop: 12 }}>Keys are set in your host&apos;s environment settings: <code>OPENROUTER_API_KEY</code>, <code>XAI_API_KEY</code>, <code>OPENAI_API_KEY</code> (+ optional <code>OPENAI_BASE_URL</code>), or <code>OLLAMA_BASE_URL</code>. Your key, your bill: Zen Articles never sees it.</p>
       </section>
 
       <section className="card" aria-labelledby="lic-h">

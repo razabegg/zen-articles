@@ -1,6 +1,6 @@
 import "server-only";
 import { q } from "./db";
-import { aiConfig } from "./ai";
+import { aiChain } from "./ai";
 import { getFacts, getMode, getProfile, getTargets, setSetting, type AutopilotMode } from "./settings";
 import { seoFor, getArticle, listArticles, proofreadArticle, publishArticle, refreshTopics, saveArticle, setStatus, topicIdeas, writeFromTopic } from "./articles";
 import { parseDraft } from "@/engine/prompt";
@@ -29,8 +29,8 @@ export const TOOLS: AgentTool[] = [
   { name: "get_site", description: "The site's profile (name, niche, audience, location), how many verified facts it has, the AI connection, publishing targets and autopilot mode. Call this first.",
     input: obj({}), run: async () => {
       const [profile, facts, mode, targets] = await Promise.all([getProfile(), getFacts(), getMode(), getTargets()]);
-      const ai = aiConfig();
-      return { profile, facts_by_kind: Object.fromEntries(KINDS.map((k) => [k, facts.filter((f) => f.kind === k).length])), ai: ai.provider ? `${ai.provider} · ${ai.model}` : "not connected", autopilot_mode: mode,
+      const chain = await aiChain();
+      return { profile, facts_by_kind: Object.fromEntries(KINDS.map((k) => [k, facts.filter((f) => f.kind === k).length])), ai: chain.length ? chain.map((e) => `${e.provider} · ${e.model}`) : "not connected", autopilot_mode: mode,
         publishing: { site: targets.site, wordpress: targets.wordpress.on, github: targets.github.on } };
     } },
   { name: "list_facts", description: "Every verified fact. Articles may only state prices, dates, phone numbers and links found here; anything else is removed before publishing.",

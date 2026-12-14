@@ -22,7 +22,9 @@ Zen Articles uses **your** AI account. Your key goes in your host's settings; no
 | OpenAI or any OpenAI-compatible service | `OPENAI_API_KEY` (+ `OPENAI_BASE_URL`) | Groq, Together, DeepSeek, Mistral… set the base URL to their `/v1` endpoint. |
 | [Ollama](https://ollama.com) | `OLLAMA_BASE_URL` | A model on your own machine (for self-hosting). |
 
-Optional: `AI_MODEL` picks the model (for example `openrouter/auto`, `x-ai/grok-3-mini` or `gpt-4o-mini`). `AI_PROVIDER` picks the provider when you've set more than one key.
+**Choose your models in Setup → 4. AI models.** Pick a primary model and up to three fallbacks from the list (free, open-source and paid). If the first is slow, busy or fails, the next is tried, so one slow model doesn't stop the daily guide. Use **Save and test** to check each model answers; each test sends one tiny request. You only need the key for each provider you pick.
+
+Optional: `AI_MODEL` picks the model when no models are chosen in Setup (for example `openrouter/auto`, `x-ai/grok-3-mini` or `gpt-4o-mini`). `AI_PROVIDER` picks the provider when you've set more than one key.
 
 **Choosing a model:** a guide is about 1,200 words plus a proofread, so roughly 15,000 tokens a day. A fast, mid-size model is the sweet spot. "Thinking" models are asked to keep their thinking short, but very slow models may need the longer time limit (step 6).
 
