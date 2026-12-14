@@ -35,10 +35,21 @@ export default function DisplayControls() {
 
   const opt = (active: boolean) => `display-opt${active ? " on" : ""}`;
 
+  /* One click: switch between light and dark, based on what the page is showing right now. */
+  const isDark = () => {
+    const forced = document.documentElement.dataset.theme;
+    if (forced) return forced === "dark";
+    return window.matchMedia("(prefers-color-scheme: dark)").matches;
+  };
+  const flipTheme = () => pickTheme(isDark() ? "light" : "dark");
+
   return (
     <div className="display-ctl">
       <button type="button" className="btn secondary display-toggle" aria-expanded={open} aria-controls="display-panel" onClick={() => setOpen(!open)}>
         Display
+      </button>
+      <button type="button" className="btn secondary display-toggle" onClick={flipTheme} aria-label="Switch between light and dark mode">
+        Light / Dark
       </button>
       {open && (
         <div id="display-panel" className="display-panel card" role="group" aria-label="Display settings">
