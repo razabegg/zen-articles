@@ -22,9 +22,11 @@
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; font-size: calc(100% * var(--text-scale)); }
 /* Display control (theme and text size), fixed bottom-left on every page */
-.display-ctl { position: fixed; left: 14px; bottom: 14px; z-index: 30; display: flex; gap: 8px; align-items: flex-start; flex-wrap: wrap; }
+.display-ctl { position: fixed; right: 14px; top: 14px; z-index: 30; display: flex; gap: 8px; align-items: flex-start; flex-wrap: wrap; justify-content: flex-end; }
+@media (min-width: 720px) { nav.admin { padding-right: 330px; } }
+@media (max-width: 719px) { .display-ctl { top: auto; bottom: 14px; right: 14px; } }
 .display-toggle { min-height: 40px; padding: 0 14px; font-size: .95rem; box-shadow: var(--shadow); }
-.display-panel { position: absolute; left: 0; bottom: 48px; order: 3; width: min(300px, calc(100vw - 28px)); margin: 0; padding: 16px; }
+.display-panel { position: absolute; right: 0; top: 48px; order: 3; width: min(300px, calc(100vw - 28px)); margin: 0; padding: 16px; }
 .display-group { margin-bottom: 12px; }
 .display-group strong { display: block; margin-bottom: 6px; }
 .display-opt { min-height: 40px; padding: 0 12px; border-radius: 12px; border: 2px solid var(--line-strong); background: var(--card); color: var(--ink); font: inherit; font-size: .95rem; font-weight: 700; cursor: pointer; }
