@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { getArticle } from "@/lib/articles";
+import { getArticle, listArticles } from "@/lib/articles";
+import { Cta, StickyCta } from "@/components/Cta";
+import { relatedGuides } from "@/engine/rbseo";
 import { getProfile } from "@/lib/settings";
 import { renderMarkdown } from "@/engine/markdown";
 
@@ -25,7 +27,9 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 export default async function Guide({ params }: { params: Promise<{ slug: string }> }) {
   const a = await load((await params).slug);
   if (!a) notFound();
-  const p = await getProfile();
+  const [p, all] = await Promise.all([getProfile(), listArticles("published", 300).catch(() => [])]);
+  const related = relatedGuides(a, all, 3);
+  const landing = a.format === "landing";
   const { html, headings } = renderMarkdown(a.body_md);
   const url = `${p.url}/guides/${a.slug}`;
   const ld = [
@@ -42,12 +46,16 @@ export default async function Guide({ params }: { params: Promise<{ slug: string
       <article className="prose">
         <h1>{a.title}</h1>
         <p className="small muted">Updated {updated}{p.name ? ` · ${p.name}` : ""}</p>
-        <p style={{ fontSize: "1.15rem" }}>{a.intro}</p>
-        {headings.length >= 3 && <nav className="card small" aria-label="On this page"><strong>On this page</strong><ul>{headings.map((h) => <li key={h.id}><a href={`#${h.id}`}>{h.text}</a></li>)}</ul></nav>}
+        <p className={landing ? "answer" : undefined} style={{ fontSize: "1.15rem" }}>{a.intro}</p>
+        <Cta text={p.ctaText} url={p.ctaUrl} big={landing} />
+        {!landing && headings.length >= 3 && <nav className="card small" aria-label="On this page"><strong>On this page</strong><ul>{headings.map((h) => <li key={h.id}><a href={`#${h.id}`}>{h.text}</a></li>)}</ul></nav>}
         <div dangerouslySetInnerHTML={{ __html: html }} />
         {a.faqs.length > 0 && <section aria-labelledby="faq-h"><h2 id="faq-h">Frequently asked questions</h2>{a.faqs.map((f, i) => <div key={i}><h3>{f.q}</h3><p>{f.a}</p></div>)}</section>}
+        <Cta text={p.ctaText} url={p.ctaUrl} big />
+        {related.length > 0 && <nav aria-labelledby="rel-h"><h2 id="rel-h">Related guides</h2><ul>{related.map((r) => <li key={r.slug}><a href={`/guides/${r.slug}`}>{r.title}</a></li>)}</ul></nav>}
         {a.source_urls.length > 0 && <section aria-labelledby="src-h"><h2 id="src-h">Sources</h2><ul>{a.source_urls.map((u) => <li key={u}><a href={u} target="_blank" rel="noopener nofollow">{u.replace(/^https:\/\//, "")}</a></li>)}</ul></section>}
       </article>
+      {landing && <StickyCta text={p.ctaText} url={p.ctaUrl} />}
     </main>
   );
 }

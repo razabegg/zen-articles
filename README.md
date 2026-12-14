@@ -2,14 +2,14 @@
 
 # 🪷 Zen Articles
 
-**Daily SEO guides written from *your* verified facts: drafted, proofread, cross-checked, self-corrected and published to your site.**
+**Daily SEO pages written from *your* verified facts: landing pages for buyers, guides for researchers. Drafted, proofread, cross-checked, self-corrected and published to your site.**
 
 Every price, date, phone number and link is checked in code against what you've confirmed is true.
 Anything it can't verify is taken out before it goes live. Your AI key, your site, one-time $1 licence.
 
 [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Frazabegg%2Fzen-articles&env=DATABASE_URL,ADMIN_PASSWORD,CRON_SECRET,OPENROUTER_API_KEY,SITE_URL&envDescription=Postgres%20URL%2C%20an%20admin%20password%2C%20a%20random%20cron%20secret%2C%20your%20AI%20key%20and%20your%20site%20address&envLink=https%3A%2F%2Fgithub.com%2Frazabegg%2Fzen-articles%2Fblob%2Fmain%2Fdocs%2Fdeploy.md&project-name=zen-articles)
 
-[Quick start](#quick-start) · [How it works](docs/how-it-works.md) · [Publish to WordPress or GitHub](docs/publishing.md) · [AI agents (MCP)](docs/agents.md) · [Rank and rent](docs/rank-and-rent.md) · [FAQ](docs/faq.md)
+[Quick start](#quick-start) · [How it works](docs/how-it-works.md) · [Raza Begg SEO](docs/raza-begg-seo.md) · [Publish to WordPress or GitHub](docs/publishing.md) · [AI agents (MCP)](docs/agents.md) · [Rank and rent](docs/rank-and-rent.md) · [FAQ](docs/faq.md)
 
 <img src="docs/images/dashboard.png" alt="Zen Articles dashboard: daily autopilot setting and a list of guides with their check results" width="860">
 
@@ -28,17 +28,19 @@ Most AI writers produce fluent text and leave you to find the made-up numbers. Z
 | Links | Whatever the model invents | Only your site, sources you listed, allowed domains and .gov/.edu |
 | Google spam rules | Not checked | **Google Axis** audit: near-duplicates, copied sentences, novelty, unsourced stats, promises, publishing pace |
 | "Sounds like AI" | Left in | **Humanizer** fixes the safe tells in code and lists the rest |
-| Topics | You think them up | From Google's search suggestions for your services and towns |
+| Topics | You think them up | From Google's search suggestions for your services and towns, **buyer searches first** |
+| Page type | One long article for everything | **Raza Begg SEO**: short conversion landing pages for buyer searches, fuller guides for learning searches, one call to action |
+| AI answer engines (AEO/GEO) | Not considered | Answer-first intros, FAQ structured data, IndexNow, and a share kit for Reddit, X, LinkedIn, YouTube Shorts and Medium |
 | Publishing | Copy and paste | Built-in `/guides` pages, **WordPress**, or **GitHub** Markdown (Next.js, Astro, Hugo…) |
 | AI agents | Rare | **MCP server**, REST API and OpenAPI: Claude, ChatGPT, Cursor, Grok and your own agents |
 | Cost | Monthly subscription | Your own AI key (free models work) + **$1 lifetime licence** |
 
 ## What a day looks like
 
-1. **7:17 AM**: the autopilot picks the top topic people search for, built from your services and areas (*"how much does a roof inspection cost in plano"*).
-2. It writes a ~1,200-word guide using **only your fact sheet**.
+1. **7:17 AM**: the autopilot picks the top topic people search for, built from your services and areas, with buyer searches first (*"roof inspection cost plano"*).
+2. It writes a short landing page for a buyer search, or a ~1,200-word guide for a learning search, using **only your fact sheet**.
 3. A second AI pass **proofreads** it and removes claims the facts don't support.
-4. Code runs the **Humanizer**, the **cross-check**, the **self-correction** and the **Google Axis** audit.
+4. Code runs the **Humanizer**, the **cross-check**, the **self-correction**, the **Google Axis** audit and the **Raza Begg SEO** checklist.
 5. In *publish* mode, a guide that is clean on every code check **publishes itself** to your site, WordPress or GitHub. Otherwise it waits for you with a list of exactly what to fix.
 6. You get a short email or webhook with the link and the report.
 
@@ -68,6 +70,17 @@ You need three free things: a **Postgres database** ([Neon](https://neon.tech) o
 That's it. There are no database migrations to run: tables are created on first use.
 Full walkthrough with screenshots: **[docs/deploy.md](docs/deploy.md)**.
 
+## Raza Begg SEO, built in
+
+Zen Articles follows the **Raza Begg SEO Skill Framework**: conversion-first SEO, AEO and GEO.
+
+- **Warm searchers first.** Cost, quote, hire, best-of and service-plus-town searches are ranked first and written as short landing pages (500–850 words) that answer in two sentences.
+- **One clear next step.** Your call-to-action button sits under the answer, at the end, and as a fixed button on phones. Landing pages can't publish without one.
+- **A scored checklist.** Searcher's words in the title, SEO title, intro and headings; answer first; quick-answer FAQs; verified prices and areas; internal links.
+- **Get cited by AI engines.** FAQ structured data, IndexNow pings and a share kit with drafts for Reddit, X, LinkedIn, YouTube Shorts and Medium for every published page.
+
+Details: **[docs/raza-begg-seo.md](docs/raza-begg-seo.md)**.
+
 ## Use it on an existing website
 
 Zen Articles runs beside your site and sends finished guides into it:
@@ -86,7 +99,7 @@ Every action is a tool. Connect Claude Code in one line:
 claude mcp add --transport http zen-articles https://YOUR-SITE/api/mcp --header "Authorization: Bearer za_YOUR_KEY"
 ```
 
-15 tools: `get_site`, `list_facts`, `add_fact`, `find_topics`, `write_article`, `check_article`, `publish_article` and more. The REST API (`POST /api/v1/<tool>`) and `/openapi.json` expose the same tools for GPT Actions, n8n, Make, LangChain or anything that speaks HTTP. Agents get the same guard rails as people: **`publish_article` refuses any guide that fails a code check.** See **[docs/agents.md](docs/agents.md)**.
+17 tools: `get_site`, `list_facts`, `add_fact`, `find_topics`, `write_article`, `check_article`, `seo_audit`, `get_share_kit`, `publish_article` and more. The REST API (`POST /api/v1/<tool>`) and `/openapi.json` expose the same tools for GPT Actions, n8n, Make, LangChain or anything that speaks HTTP. Agents get the same guard rails as people: **`publish_article` refuses any guide that fails a code check.** See **[docs/agents.md](docs/agents.md)**.
 
 ## Built for rank and rent
 

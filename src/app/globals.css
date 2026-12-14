@@ -47,3 +47,9 @@ details summary { cursor: pointer; font-weight: 600; }
 ul.clean { list-style: none; padding: 0; margin: 0; } ul.clean li { padding: 10px 0; border-bottom: 1px solid var(--line); }
 pre.key { white-space: pre-wrap; word-break: break-all; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.sticky-cta { display: none; }
+@media (max-width: 720px) {
+  .sticky-cta { display: block; position: fixed; left: 0; right: 0; bottom: 0; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: var(--card); border-top: 1px solid var(--line); z-index: 10; }
+  body:has(.sticky-cta) main { padding-bottom: 96px; }
+}
+.answer { border-left: 4px solid var(--brand); background: var(--card); padding: 12px 16px; border-radius: 0 10px 10px 0; }

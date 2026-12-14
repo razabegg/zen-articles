@@ -4,6 +4,7 @@
  * Pure functions apart from fetching suggestions (which the caller does).
  */
 import type { Fact, SiteProfile } from "./types";
+import { buyerSeeds, intentBoost, searchIntent } from "./rbseo";
 
 export interface TopicIdea { query: string; category: string; score: number; seeds: string[] }
 
@@ -17,8 +18,9 @@ export function seedQueries(p: SiteProfile, facts: Fact[]): string[] {
   const out: string[] = [];
   for (const s of subjects) out.push(s, `how much does ${s} cost`, `${s} cost`, `how to choose ${s}`, `${s} tips`, `signs you need ${s}`, `${s} vs`);
   for (const a of areas) for (const s of subjects.slice(0, 3)) out.push(`${s} ${a}`, `${s} cost ${a}`);
+  out.push(...buyerSeeds(subjects, areas));                                         // Raza Begg SEO: warm, buyer-intent searches
   out.push(...p.extraSeeds.map((s) => s.toLowerCase().trim()).filter(Boolean));
-  return [...new Set(out)].slice(0, 60);
+  return [...new Set(out)].slice(0, 80);
 }
 
 /** Google's suggestion API returns ["query", ["s1", "s2", …], …]. */
@@ -84,12 +86,12 @@ export function rankIdeas(suggested: { seed: string; suggestions: string[] }[], 
       by.set(q, cur);
     });
   }
+  // Score first (several seeds, warm searchers), then keep the best of each group of near-duplicates.
+  for (const idea of by.values()) idea.score += (Math.min(idea.seeds.length, 3) - 1) * 3 + intentBoost(searchIntent(idea.query, areas));   // Raza Begg SEO: warm searchers first
   const out: TopicIdea[] = [];
   for (const idea of [...by.values()].sort((a, b) => b.score - a.score)) {
     if (isCovered(idea.query, existing)) continue;
     if (out.some((o) => similarity(o.query, idea.query) >= 0.6)) continue;
-    idea.score += (Math.min(idea.seeds.length, 3) - 1) * 3;
-    if (idea.category === "cost" || idea.category === "local") idea.score += 2;   // buyer-intent searches first
     out.push(idea);
   }
   return out.sort((a, b) => b.score - a.score).slice(0, 60);

@@ -33,6 +33,11 @@ export default async function Setup({ searchParams }: { searchParams: Promise<Re
             <div className="field"><label htmlFor="location">Location (blank for national)</label><input id="location" name="location" defaultValue={p.location} placeholder="Dallas–Fort Worth, TX" /></div>
           </div>
           <div className="field"><label htmlFor="audience">Who the guides are for</label><input id="audience" name="audience" defaultValue={p.audience} placeholder="homeowners in Dallas–Fort Worth deciding whether to repair or replace a roof" /></div>
+          <div className="grid2">
+            <div className="field"><label htmlFor="ctaText">Call-to-action button</label><input id="ctaText" name="ctaText" defaultValue={p.ctaText} placeholder="Get a free quote" maxLength={60} /></div>
+            <div className="field"><label htmlFor="ctaUrl">Button link</label><input id="ctaUrl" name="ctaUrl" defaultValue={p.ctaUrl} placeholder="https://example.com/contact or tel:+12145550182" /></div>
+          </div>
+          <p className="small muted" style={{ marginTop: -6 }}>Shown at the top and bottom of every page (Raza Begg SEO: one clear next step). Landing pages can&apos;t publish without it.</p>
           <div className="field"><label htmlFor="voice">Voice notes (optional)</label><input id="voice" name="voice" defaultValue={p.voice} placeholder="Friendly and practical. Mention that hail season is March to June only if it's in the facts." /></div>
           <details><summary>More options</summary>
             <div className="field" style={{ marginTop: 12 }}><label htmlFor="guidesPath">Where guides live on your site</label><input id="guidesPath" name="guidesPath" defaultValue={p.guidesPath} placeholder="/guides or /blog" /><p className="small muted">Used for links between guides. The built-in pages are always at /guides.</p></div>

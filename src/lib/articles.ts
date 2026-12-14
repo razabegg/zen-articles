@@ -11,13 +11,15 @@ import { axisAudit, axisSummary, type AxisReport } from "@/engine/axis";
 import { parseSuggestions, rankIdeas, seedQueries, topicKeywords, type TopicIdea } from "@/engine/topics";
 import { isTransientAiError } from "@/engine/stream";
 import { CATEGORIES, readinessProblems, slugify, titleCase, wordCount, type ArticleDraft, type Faq } from "@/engine/types";
+import { formatFor, searchIntent, seoAudit, seoSummary, type PageFormat, type SeoReport } from "@/engine/rbseo";
+import { pingIndexNow } from "./indexnow";
 
 export interface ArticleRow extends ArticleDraft {
   id: string; category: string; status: "draft" | "published" | "archived"; review: Review | null; confirmed: boolean;
   published_at: string | null; published_to: (PublishResult & { id?: string })[]; source: string; last_error: string | null; created_at: string; updated_at: string;
 }
 
-const COLS = "id::text, slug, title, seo_title, meta_description, category, intro, body_md, faqs, source_urls, status, review, confirmed, published_at, published_to, source, last_error, created_at, updated_at";
+const COLS = "id::text, slug, title, seo_title, meta_description, category, format, intro, body_md, faqs, source_urls, status, review, confirmed, published_at, published_to, source, last_error, created_at, updated_at";
 
 export async function getArticle(idOrSlug: string): Promise<ArticleRow | null> {
   const r = /^\d+$/.test(idOrSlug) ? await q<ArticleRow>(`SELECT ${COLS} FROM za_articles WHERE id = $1`, [idOrSlug]) : await q<ArticleRow>(`SELECT ${COLS} FROM za_articles WHERE slug = $1`, [idOrSlug]);
@@ -39,7 +41,7 @@ async function logEvent(articleId: string | null, action: string, note?: string)
 }
 export const articleHistory = (id: string) => q<{ action: string; note: string | null; created_at: string }>("SELECT action, note, created_at FROM za_events WHERE article_id = $1 ORDER BY created_at DESC LIMIT 50", [id]);
 
-export interface ArticleInput { title: string; slug?: string; seo_title?: string | null; meta_description?: string | null; category?: string; intro: string; body_md: string; faqs?: Faq[]; source_urls?: string[]; confirmed?: boolean }
+export interface ArticleInput { title: string; slug?: string; seo_title?: string | null; meta_description?: string | null; category?: string; format?: PageFormat; intro: string; body_md: string; faqs?: Faq[]; source_urls?: string[]; confirmed?: boolean }
 
 /** Create or update an editable article. Published articles go back to draft only through setStatus. */
 export async function saveArticle(id: string | null, input: ArticleInput, source = "manual"): Promise<{ id?: string; error?: string }> {
@@ -47,16 +49,17 @@ export async function saveArticle(id: string | null, input: ArticleInput, source
   if (title.length < 5) return { error: "Add a title." };
   const slug = slugify(input.slug?.trim() || title);
   const category = CATEGORIES.some((c) => c.key === input.category) ? input.category! : "other";
-  const vals = [slug, title, input.seo_title?.trim() || null, input.meta_description?.trim() || null, category, input.intro.trim(), input.body_md.trim(), JSON.stringify(input.faqs ?? []), input.source_urls ?? [], input.confirmed ?? false];
+  const format: PageFormat = input.format === "landing" ? "landing" : "guide";
+  const vals = [slug, title, input.seo_title?.trim() || null, input.meta_description?.trim() || null, category, input.intro.trim(), input.body_md.trim(), JSON.stringify(input.faqs ?? []), input.source_urls ?? [], input.confirmed ?? false, format];
   try {
     if (id) {
       const cur = await getArticle(id);
       if (!cur) return { error: "Article not found." };
-      await q(`UPDATE za_articles SET slug=$2, title=$3, seo_title=$4, meta_description=$5, category=$6, intro=$7, body_md=$8, faqs=$9, source_urls=$10, confirmed=$11, updated_at=now() WHERE id=$1`, [id, ...vals]);
+      await q(`UPDATE za_articles SET slug=$2, title=$3, seo_title=$4, meta_description=$5, category=$6, intro=$7, body_md=$8, faqs=$9, source_urls=$10, confirmed=$11, format=$12, updated_at=now() WHERE id=$1`, [id, ...vals]);
       await logEvent(id, "edited");
       return { id };
     }
-    const r = await q<{ id: string }>(`INSERT INTO za_articles(slug, title, seo_title, meta_description, category, intro, body_md, faqs, source_urls, confirmed, source) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING id::text`, [...vals, source]);
+    const r = await q<{ id: string }>(`INSERT INTO za_articles(slug, title, seo_title, meta_description, category, intro, body_md, faqs, source_urls, confirmed, format, source) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING id::text`, [...vals, source]);
     await logEvent(r[0].id, "created", source);
     return { id: r[0].id };
   } catch (e) {
@@ -71,6 +74,14 @@ export async function axisFor(a: Pick<ArticleDraft, "title" | "slug" | "intro" |
   const week = (await q<{ n: number }>("SELECT count(*)::int AS n FROM za_articles WHERE status = 'published' AND published_at > now() - interval '7 days' AND ($1::bigint IS NULL OR id <> $1)", [id ?? null]))[0].n;
   return axisAudit(a, others, week);
 }
+
+/** Raza Begg SEO checklist for a page, against the site's call to action, facts and other guides. */
+export async function seoFor(a: Pick<ArticleDraft, "title" | "seo_title" | "meta_description" | "intro" | "body_md" | "faqs" | "format">, topic: string | undefined, id?: string): Promise<SeoReport> {
+  const [profile, facts] = await Promise.all([getProfile(), getFacts()]);
+  const others = (await q<{ n: number }>("SELECT count(*)::int AS n FROM za_articles WHERE status = 'published' AND ($1::bigint IS NULL OR id <> $1)", [id ?? null]))[0].n;
+  return seoAudit(a, { topic: topic || a.title, format: a.format ?? "guide", profile, facts, otherGuides: others });
+}
+const seoBlocking = (r?: SeoReport) => !!r?.findings.some((f) => f.level === "high");
 
 export const PROOFREAD_SKIPPED = "Not enough time left for the proofread in this run.";
 
@@ -97,9 +108,9 @@ export async function reviewDraft<D extends Omit<ArticleDraft, "slug"> & { slug:
   return { fixed, proofread, issues, humanizer: { fixes: h.changes, tells: humanizerTells(fixed) }, corrections: ac.notes };
 }
 
-function makeReview(r: Awaited<ReturnType<typeof reviewDraft>>, problems: string[], axis: AxisReport, source: Review["source"], topic?: string): Review {
-  return { ranAt: new Date().toISOString(), source, ...(topic ? { topic } : {}), proofread: r.proofread, issues: r.issues, problems, axis, humanizer: r.humanizer, corrections: r.corrections,
-    passed: r.proofread.ok && !r.issues.length && !problems.length && !axis.blocking };
+function makeReview(r: Awaited<ReturnType<typeof reviewDraft>>, problems: string[], axis: AxisReport, seo: SeoReport, source: Review["source"], topic?: string): Review {
+  return { ranAt: new Date().toISOString(), source, ...(topic ? { topic } : {}), proofread: r.proofread, issues: r.issues, problems, axis, seo, humanizer: r.humanizer, corrections: r.corrections,
+    passed: r.proofread.ok && !r.issues.length && !problems.length && !axis.blocking && !seoBlocking(seo) };
 }
 
 /** Re-run the full review on an existing draft and save the corrected text. */
@@ -109,7 +120,8 @@ export async function proofreadArticle(id: string, keep?: { source: Review["sour
   if (a.status !== "draft") return { error: "Only drafts can be proofread. Move it back to draft first." };
   const r = await reviewDraft(a, timeoutMs);
   const axis = await axisFor(r.fixed, id);
-  const review = makeReview(r, readinessProblems(r.fixed), axis, keep?.source ?? "manual", keep?.topic ?? a.review?.topic);
+  const topic = keep?.topic ?? a.review?.topic;
+  const review = makeReview(r, readinessProblems(r.fixed), axis, await seoFor(r.fixed, topic, id), keep?.source ?? "manual", topic);
   await q(`UPDATE za_articles SET title=$2, seo_title=$3, meta_description=$4, intro=$5, body_md=$6, faqs=$7, source_urls=$8, review=$9, updated_at=now() WHERE id=$1`,
     [id, r.fixed.title, r.fixed.seo_title, r.fixed.meta_description, r.fixed.intro, r.fixed.body_md, JSON.stringify(r.fixed.faqs), r.fixed.source_urls, JSON.stringify(review)]);
   await logEvent(id, "proofread", review.passed ? "every check passed" : `${review.issues.length + review.problems.length} item(s) to check`);
@@ -123,6 +135,7 @@ export async function publishBlockers(a: ArticleRow, opts: { requireConfirmed: b
   for (const i of crossCheck(a, facts, profile, await publishedSlugs())) p.push(`Not in your verified facts (${i.kind}): ${i.text}. ${i.detail}`);
   const axis = await axisFor(a, a.id);
   for (const f of axis.findings) if (f.level === "critical" || f.level === "high") p.push(`Google Axis (${f.level}): ${f.rule}. ${f.detail} Fix: ${f.fix}`);
+  for (const f of (await seoFor(a, a.review?.topic, a.id)).findings) if (f.level === "high") p.push(`Raza Begg SEO: ${f.rule}. ${f.detail} Fix: ${f.fix}`);
   if (opts.requireConfirmed && !a.confirmed) p.push("Tick \"I've read this guide and the facts are right\" and save.");
   return p;
 }
@@ -144,6 +157,7 @@ export async function publishArticle(id: string, opts: { requireConfirmed?: bool
   await q("UPDATE za_articles SET status='published', published_at=$2, published_to=$3, last_error=$4, updated_at=now() WHERE id=$1",
     [id, publishedAt, JSON.stringify(results), failed.length ? failed.map((f) => `${f.target}: ${f.error}`).join("; ") : null]);
   refreshPages(a.slug);
+  if (targets.site) await pingIndexNow([`${profile.url}/guides/${a.slug}`, `${profile.url}/guides`], profile.url).catch(() => undefined);
   await logEvent(id, "published", [opts.note, ...results.map((r) => `${r.target}: ${r.ok ? r.url ?? "ok" : r.error}`)].filter(Boolean).join(" · "));
   return { results };
 }
@@ -197,26 +211,28 @@ const DRAFT_MAX_MS = Math.min(360_000, Math.round(TIME_LIMIT_MS * 0.5));
 const SAVE_RESERVE_MS = 20_000;
 
 /** Draft a guide for one topic, review it and save it as a draft. Never publishes by itself. */
-export async function writeFromTopic(topic: { id?: string; query: string; category?: string }, source: Review["source"]): Promise<{ id?: string; error?: string; review?: Review }> {
+export async function writeFromTopic(topic: { id?: string; query: string; category?: string; format?: PageFormat }, source: Review["source"]): Promise<{ id?: string; error?: string; review?: Review }> {
   const started = Date.now();
   const [profile, facts] = await Promise.all([getProfile(), getFacts()]);
   const category = CATEGORIES.some((c) => c.key === topic.category) ? topic.category! : "other";
-  const prompt = buildDraftPrompt(titleCase(topic.query), category, profile, facts);
+  const areas = facts.filter((f) => f.kind === "area").map((f) => f.label);
+  const format: PageFormat = topic.format ?? formatFor(searchIntent(topic.query, areas));   // Raza Begg SEO: buyers get landing pages
+  const prompt = buildDraftPrompt(titleCase(topic.query), category, profile, facts, format);
   let text: string;
   try { text = await runAi(prompt.system, prompt.user, { maxOutputTokens: 6500, timeoutMs: DRAFT_MAX_MS }); }
   catch (e) { return { error: (e as Error).message }; }
   const parsed = parseDraft(text);
   if ("error" in parsed) return { error: `The AI draft couldn't be read: ${parsed.error}` };
   const left = WRITE_BUDGET_MS - (Date.now() - started) - SAVE_RESERVE_MS;
-  const r = await reviewDraft(parsed, Math.min(left, 300_000));
+  const r = await reviewDraft({ ...parsed, format }, Math.min(left, 300_000));
   const base = r.fixed.slug || slugify(r.fixed.title);
   const used = new Set((await q<{ slug: string }>("SELECT slug FROM za_articles WHERE slug LIKE $1", [`${base}%`])).map((x) => x.slug));
   let slug = base;
   for (let n = 2; used.has(slug); n++) slug = `${base}-${n}`;
-  const fixed = { ...r.fixed, slug };
+  const fixed = { ...r.fixed, slug, format };
   const axis = await axisFor(fixed);
-  const review = makeReview(r, readinessProblems(fixed), axis, source, topic.query);
-  const saved = await saveArticle(null, { ...fixed, category }, source);
+  const review = makeReview(r, readinessProblems(fixed), axis, await seoFor(fixed, topic.query), source, topic.query);
+  const saved = await saveArticle(null, { ...fixed, category, format }, source);
   if (saved.error || !saved.id) return { error: saved.error ?? "Couldn't save the draft." };
   await q("UPDATE za_articles SET review = $2 WHERE id = $1", [saved.id, JSON.stringify(review)]);
   if (topic.id) await q("UPDATE za_topics SET status = 'drafted', article_id = $2 WHERE id = $1", [topic.id, saved.id]);
@@ -266,7 +282,7 @@ export async function runDailyArticle(fetchImpl: typeof fetch = fetch, notify: N
 }
 
 async function finishDaily(mode: string, id: string, topicQuery: string, rv: Review, attempt: number, notify: Notifier) {
-  const codeClean = !rv.issues.length && !rv.problems.length && !rv.axis?.blocking;
+  const codeClean = !rv.issues.length && !rv.problems.length && !rv.axis?.blocking && !seoBlocking(rv.seo);
   const canPublish = codeClean && (rv.proofread.ok || attempt >= DAILY_TRIES || !isTransientAiError(rv.proofread.error ?? ""));
   let published = false, blocked = "";
   if (mode === "publish" && canPublish) {
@@ -284,6 +300,7 @@ async function finishDaily(mode: string, id: string, topicQuery: string, rv: Rev
     `Cross-check: ${rv.issues.length ? `${rv.issues.length} item(s) to confirm` : "every price, date, phone number and link matches your facts ✓"}`,
     ...rv.issues.slice(0, 8).map((i) => `  • ${i.text}: ${i.detail}`),
     ...(rv.corrections?.length ? [`Fixed automatically (${rv.corrections.length}):`, ...rv.corrections.slice(0, 8).map((c) => `  • ${c}`)] : []),
+    ...(rv.seo ? [`Raza Begg SEO: ${seoSummary(rv.seo)}`] : []),
     ...(rv.axis ? [`Google Axis: ${axisSummary(rv.axis)}`, ...rv.axis.findings.filter((f) => f.level !== "low").slice(0, 6).map((f) => `  • [${f.level}] ${f.rule}: ${f.detail}`)] : []),
     ...(rv.problems.length ? ["Before publishing:", ...rv.problems.slice(0, 8).map((p) => `  • ${p}`)] : []),
   ];

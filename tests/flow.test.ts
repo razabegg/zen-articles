@@ -52,7 +52,7 @@ beforeAll(async () => {
   await pool.query("DROP TABLE IF EXISTS za_settings, za_facts, za_topics, za_articles, za_events, za_runs CASCADE");
   const { setSetting } = await import("@/lib/settings");
   const { q } = await import("@/lib/db");
-  await setSetting("profile", { name: "Example Roofing Co", url: "https://example-roofing.com", niche: "roof repair", audience: "homeowners in Plano", location: "Plano, TX", guidesPath: "/guides" });
+  await setSetting("profile", { name: "Example Roofing Co", url: "https://example-roofing.com", niche: "roof repair", audience: "homeowners in Plano", location: "Plano, TX", guidesPath: "/guides", ctaText: "Get a free quote", ctaUrl: "https://example-roofing.com/contact" });
   for (const [kind, label, value, url] of [["service", "Roof repair", "", null], ["area", "Plano, TX", "", null], ["price", "Roof inspection", "$150", null], ["phone", "Office", "(214) 555-0182", null],
     ["source", "Texas Department of Insurance", "", "https://www.tdi.texas.gov/consumer/storms/index.html"]] as const)
     await q("INSERT INTO za_facts(kind, label, value, url) VALUES ($1,$2,$3,$4)", [kind, label, value, url]);

@@ -49,6 +49,7 @@ CREATE TABLE IF NOT EXISTS za_articles (
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()
 );
+ALTER TABLE za_articles ADD COLUMN IF NOT EXISTS format text NOT NULL DEFAULT 'guide';
 CREATE INDEX IF NOT EXISTS za_articles_status_idx ON za_articles(status, published_at DESC);
 
 CREATE TABLE IF NOT EXISTS za_events (

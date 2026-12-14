@@ -5,6 +5,7 @@
  */
 import type { ArticleDraft, Fact, SiteProfile } from "./types";
 import type { AxisReport } from "./axis";
+import type { SeoReport } from "./rbseo";
 
 export interface CrossCheckIssue { kind: "amount" | "date" | "phone" | "link" | "guide"; text: string; detail: string }
 
@@ -13,6 +14,8 @@ export interface Review {
   proofread: { ok: boolean; changes: string[]; removed: string[]; error?: string };
   issues: CrossCheckIssue[]; problems: string[];
   axis?: AxisReport;
+  /** Raza Begg SEO checklist (intent, format, on-page, call to action). */
+  seo?: SeoReport;
   humanizer?: { fixes: string[]; tells: string[] };
   corrections?: string[];
   /** Every check clean, including the AI proofread. */
