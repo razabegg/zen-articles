@@ -26,6 +26,9 @@ function draftJson(topic: string) {
 
 vi.mock("@/lib/ai", () => ({
   aiConfig: () => ({ provider: "openrouter", model: "test-model" }),
+  aiChain: async () => [{ provider: "openrouter", model: "test-model" }],
+  hasKey: () => true,
+  testModel: async () => ({ ok: true, detail: "stub" }),
   runAi: async (system: string, user: string) => {
     if (system.includes("final copy editor")) {
       calls.push("proofread");

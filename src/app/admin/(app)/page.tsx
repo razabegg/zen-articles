@@ -3,14 +3,15 @@ import { Notice } from "@/components/Notice";
 import { setMode } from "../actions";
 import { listArticles, lastNotice } from "@/lib/articles";
 import { AUTOPILOT_LABEL, getFacts, getMode, getProfile, getTargets, type AutopilotMode } from "@/lib/settings";
-import { aiConfig } from "@/lib/ai";
+import { aiChain } from "@/lib/ai";
 
 export default async function Dashboard({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
   const [profile, facts, mode, articles, targets, notice] = await Promise.all([getProfile(), getFacts(), getMode(), listArticles(), getTargets(), lastNotice()]);
-  const ai = aiConfig();
+  const chain = await aiChain();
+  const aiText = chain.map((e) => e.model).join(" → ");
   const steps = [
-    { done: !!ai.provider, text: "Connect an AI (add OPENROUTER_API_KEY or another key in your host's environment settings)" },
+    { done: chain.length > 0, text: "Connect an AI (add OPENROUTER_API_KEY or another key in your host's environment settings)" },
     { done: !!(profile.name && profile.niche && profile.url), text: "Describe your site in Setup" },
     { done: facts.some((f) => f.kind === "service"), text: "Add your services and other verified facts in Setup" },
     { done: articles.length > 0, text: "Find topics and write your first guide" },
@@ -38,7 +39,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           <button className="btn">Save</button>
         </form>
         <p className="small muted" style={{ marginTop: 10 }}>{AUTOPILOT_LABEL[mode].help}</p>
-        <p className="small muted">AI: {ai.provider ? `${ai.provider} · ${ai.model}` : "not connected"} · Publishing to: {[targets.site && "this site", targets.wordpress.on && "WordPress", targets.github.on && "GitHub"].filter(Boolean).join(", ")}{notice ? ` · Last notice: “${notice.subject}”` : ""}</p>
+        <p className="small muted">AI: {chain.length ? aiText : "not connected"} · Publishing to: {[targets.site && "this site", targets.wordpress.on && "WordPress", targets.github.on && "GitHub"].filter(Boolean).join(", ")}{notice ? ` · Last notice: “${notice.subject}”` : ""}</p>
       </section>
       <section className="card" aria-labelledby="list-h">
         <div className="row" style={{ justifyContent: "space-between" }}><h2 id="list-h" style={{ margin: 0 }}>Guides ({published} published)</h2><Link className="btn secondary" href="/admin/articles/new">Write a guide</Link></div>

@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 import { createApiKey, endSession, passwordOk, requireAdmin, revokeApiKey, startSession } from "@/lib/auth";
 import { q } from "@/lib/db";
 import { setSetting, type AutopilotMode, type PublishTargets } from "@/lib/settings";
+import { testModel } from "@/lib/ai";
+import { cleanChain, MAX_CHAIN, type ChainEntry } from "@/engine/aichain";
 import { verifyLicence } from "@/lib/licence-core";
 import { proofreadArticle, publishArticle, refreshTopics, saveArticle, setStatus, skipTopic, writeFromTopic, getArticle, axisFor } from "@/lib/articles";
 import { parseDraft } from "@/engine/prompt";
@@ -68,6 +70,39 @@ export async function saveTargets(fd: FormData) {
   if (!t.site && !t.wordpress.on && !t.github.on) back("/admin/setup", { err: "Pick at least one place to publish." });
   await setSetting("targets", t);
   back("/admin/setup", { ok: "Publishing settings saved." });
+}
+
+const PROVIDERS = ["openrouter", "xai", "openai", "ollama"];
+
+/** Saves the ordered model list from the Setup page. With test=1, also checks each model answers. */
+export async function saveAiChain(fd: FormData) {
+  await requireAdmin();
+  const picked: ChainEntry[] = [];
+  for (let i = 0; i < MAX_CHAIN; i++) {
+    const pick = s(fd, `pick_${i}`);
+    if (!pick) continue;
+    if (pick === "custom") {
+      const provider = s(fd, `custom_provider_${i}`).toLowerCase();
+      const model = s(fd, `custom_model_${i}`).slice(0, 120);
+      if (!PROVIDERS.includes(provider) || !model) back("/admin/setup", { err: `Model ${i + 1}: choose a provider and type a model ID.` });
+      picked.push({ provider, model });
+    } else {
+      const [provider, ...rest] = pick.split("|");
+      if (!PROVIDERS.includes(provider) || !rest.length) back("/admin/setup", { err: `Model ${i + 1}: that choice isn't recognised.` });
+      picked.push({ provider, model: rest.join("|") });
+    }
+  }
+  const chain = cleanChain(picked);
+  await setSetting("ai_chain", chain);
+  if (!chain.length) back("/admin/setup", { ok: "No models chosen. The AI settings from your host will be used." });
+  if (fd.get("test") !== "1") back("/admin/setup", { ok: `Saved ${chain.length} model${chain.length > 1 ? "s" : ""}. They are tried in this order.` });
+  const results: string[] = [];
+  for (const e of chain) {
+    const r = await testModel(e);
+    results.push(`${r.ok ? "✓" : "✗"} ${e.model}: ${r.detail}`);
+  }
+  const allOk = results.every((r) => r.startsWith("✓"));
+  back("/admin/setup", allOk ? { ok: `All ${chain.length} models answered. ${results.join(" · ")}` } : { err: results.join(" · ") });
 }
 
 export async function saveLicence(fd: FormData) {
