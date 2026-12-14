@@ -4,7 +4,7 @@
  */
 import { createPrivateKey, createPublicKey, sign, verify } from "node:crypto";
 
-export const LICENCE_PUBLIC_KEY = "MCowBQYDK2VwAyEATiE/hbfazzTzZUHtQOfamsKZksp89s8xyoIQgWztvJ0=";
+export const LICENCE_PUBLIC_KEY = "MCowBQYDK2VwAyEASrEfhomSK76VujfPItoBwDVwmKXhrf2BbnIqKqgxlus=";
 export const BUY_URL = "https://github.com/razabegg/zen-articles#licence";
 
 export interface Licence { email: string; issued: string; id: string }
