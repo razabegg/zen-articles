@@ -2,7 +2,7 @@
 
 Copyright © 2026 Raza Begg. All rights reserved.
 
-Zen Articles is **source-available**, not open source. You may read the code and try it free. Running it in production requires a lifetime licence, available for a one-time payment of US $1.
+Zen Articles is **source-available**, not open source. You may read the code and try it free. Running it in production requires a lifetime licence, available for a one-time payment set by the seller.
 
 ## Evaluation (no licence)
 
@@ -35,4 +35,4 @@ Zen Articles is provided "as is", without warranty of any kind. You are responsi
 
 ## Refunds
 
-Licences are a one-time $1 payment. If something is wrong with your purchase, reply to your receipt.
+Licences are a one-time payment. If something is wrong with your purchase, reply to your receipt.

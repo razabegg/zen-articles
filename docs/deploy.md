@@ -98,4 +98,4 @@ Start with *I approve* for a week, then switch.
 
 ## 10. Add your licence
 
-Everything works unlicensed, with a small notice in the admin area. Buy a $1 lifetime licence, then paste the key (it starts with `ZA1.`) in **Setup → Licence**, or set `ZEN_ARTICLES_LICENCE`. One licence covers all your sites.
+Everything works unlicensed, with a small notice in the admin area. Buy a lifetime licence, then paste the key (it starts with `ZA1.`) in **Setup → Licence**, or set `ZEN_ARTICLES_LICENCE`. One licence covers all your sites.

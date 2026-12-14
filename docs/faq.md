@@ -4,7 +4,7 @@
 No. Deploy with the button, fill in five settings, then use the admin screens. The code is there if you want it.
 
 **What does it cost to run?**
-The $1 lifetime licence, plus your AI usage. With free OpenRouter models it can be $0. With paid models a guide usually costs a few cents. Neon, Supabase and Vercel all have free plans that cover a site like this.
+The lifetime licence, plus your AI usage. With free OpenRouter models it can be $0. With paid models a guide usually costs a few cents. Neon, Supabase and Vercel all have free plans that cover a site like this.
 
 **Which AI model should I use?**
 A fast, mid-size model. Very large "thinking" models are slower and cost more without much benefit for 1,200-word guides. If drafts time out, pick a faster model or raise the time limit on Vercel Pro.
