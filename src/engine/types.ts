@@ -7,6 +7,8 @@ export interface Faq { q: string; a: string }
 export interface ArticleDraft {
   slug: string; title: string; seo_title: string | null; meta_description: string | null;
   intro: string; body_md: string; faqs: Faq[]; source_urls: string[];
+  /** "landing" = short conversion page for buyer searches; "guide" = fuller answer (Raza Begg SEO). */
+  format?: "landing" | "guide";
 }
 
 /** One verified fact about the business. Articles may only state facts found here. */
@@ -24,9 +26,11 @@ export interface SiteProfile {
   allowedDomains: string[];    // extra sites it may link to (manufacturers, licensing boards…)
   extraSeeds: string[];        // extra searches to ask Google about
   keywords: string[];          // words a topic must relate to (defaults to the niche and services)
+  ctaText: string;             // call-to-action button: "Get a free quote", "Call (214) 555-0182"
+  ctaUrl: string;              // where it goes: https://…/contact, tel:+12145550182, mailto:…
 }
 
-export const EMPTY_PROFILE: SiteProfile = { name: "", url: "", niche: "", audience: "", location: "", voice: "", guidesPath: "/guides", allowedDomains: [], extraSeeds: [], keywords: [] };
+export const EMPTY_PROFILE: SiteProfile = { name: "", url: "", niche: "", audience: "", location: "", voice: "", guidesPath: "/guides", allowedDomains: [], extraSeeds: [], keywords: [], ctaText: "", ctaUrl: "" };
 
 export const CATEGORIES: { key: string; label: string }[] = [
   { key: "cost", label: "Cost and pricing" },
@@ -39,6 +43,7 @@ export const CATEGORIES: { key: string; label: string }[] = [
 ];
 
 export const MIN_WORDS = 900;
+export const MIN_WORDS_LANDING = 450;
 
 export const slugify = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[^\w\s-]/g, "").replace(/[_\s]+/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "").slice(0, 80) || "guide";
 
@@ -75,7 +80,8 @@ export function readinessProblems(a: ArticleDraft): string[] {
   if (md.length < 70 || md.length > 160) p.push(`Meta description must be 70–160 characters (now ${md.length}).`);
   if (a.intro.trim().length < 80) p.push("Add a helpful introduction (at least a couple of sentences).");
   const words = wordCount(`${a.intro} ${a.body_md}`);
-  if (words < MIN_WORDS) p.push(`Article is ${words} words. At least ${MIN_WORDS} are needed so it isn't thin content.`);
+  const min = a.format === "landing" ? MIN_WORDS_LANDING : MIN_WORDS;
+  if (words < min) p.push(`${a.format === "landing" ? "Landing page" : "Article"} is ${words} words. At least ${min} are needed so it isn't thin content.`);
   const rep = repetition(`${a.intro} ${a.body_md}`);
   if (rep > 0.2) p.push(`About ${Math.round(rep * 100)}% of the sentences are repeated. Rewrite the padding.`);
   for (const u of a.source_urls) if (!/^https:\/\/[^\s]+$/i.test(u)) p.push(`Source isn't a valid https link: ${u}`);

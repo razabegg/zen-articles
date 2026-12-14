@@ -30,10 +30,13 @@ export async function saveProfile(fd: FormData) {
   await requireAdmin();
   const url = s(fd, "url").replace(/\/$/, "");
   if (url && !/^https:\/\/[^\s/]+\.[^\s/]+/.test(url)) back("/admin/setup", { err: "Site address must start with https:// (for example https://example.com)." });
+  const ctaUrl = s(fd, "ctaUrl");
+  if (ctaUrl && !/^(https:\/\/\S+|tel:\+?[\d\s().-]{7,}|mailto:\S+@\S+|\/\S*)$/.test(ctaUrl)) back("/admin/setup", { err: "The button link must start with https://, tel:, mailto: or /" });
   await setSetting("profile", {
     name: s(fd, "name"), url, niche: s(fd, "niche"), audience: s(fd, "audience"), location: s(fd, "location"), voice: s(fd, "voice"),
     guidesPath: (s(fd, "guidesPath") || "/guides").replace(/\/$/, "").replace(/^(?!\/)/, "/"),
     allowedDomains: lines(s(fd, "allowedDomains")), extraSeeds: lines(s(fd, "extraSeeds")).slice(0, 30), keywords: lines(s(fd, "keywords")).slice(0, 30),
+    ctaText: s(fd, "ctaText").slice(0, 60), ctaUrl,
   });
   back("/admin/setup", { ok: "Site details saved." });
 }
@@ -122,7 +125,7 @@ export async function saveArticleAction(fd: FormData) {
   const id = s(fd, "id");
   const r = await saveArticle(id, {
     title: s(fd, "title"), slug: s(fd, "slug"), seo_title: s(fd, "seo_title"), meta_description: s(fd, "meta_description"), category: s(fd, "category"),
-    intro: s(fd, "intro"), body_md: s(fd, "body_md"), faqs: parseFaqs(s(fd, "faqs")).filter((f) => f.q), source_urls: lines(s(fd, "source_urls")).filter((u) => u.startsWith("http")),
+    format: s(fd, "format") === "landing" ? "landing" : "guide", intro: s(fd, "intro"), body_md: s(fd, "body_md"), faqs: parseFaqs(s(fd, "faqs")).filter((f) => f.q), source_urls: lines(s(fd, "source_urls")).filter((u) => u.startsWith("http")),
     confirmed: fd.get("confirmed") === "on",
   });
   if (r.error) back(`/admin/articles/${id}`, { err: r.error });

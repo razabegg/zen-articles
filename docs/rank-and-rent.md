@@ -2,6 +2,7 @@
 
 Rank and rent works when a site ranks for local service searches and stays trustworthy enough that a business is happy to rent it. Zen Articles fits that model:
 
+- **Pages that make the phone ring.** Buyer searches (*gutter cleaning cost frisco*, *best gutter company frisco*) become short landing pages with the renter's call-to-action button: Raza Begg SEO, built in.
 - **Topics from real local searches.** Seeds combine each service with each town (*gutter cleaning frisco*, *gutter cleaning cost frisco*), so guides target the searches that bring calls.
 - **No invented prices or promises.** A renter can't be embarrassed by a guide that quotes a price they don't charge, a guarantee they don't offer, or a phone number that isn't theirs.
 - **Steady, safe pace.** One guide a day, and Google Axis blocks scaled-content patterns (duplicate topics across towns, copied sentences, 10+ guides a week).
@@ -17,7 +18,7 @@ Each site gets its own Zen Articles deployment and database, with its own facts,
 
 ## When a site is rented
 
-1. Update the **phone** fact to the renter's number.
+1. Update the **phone** fact and the **call-to-action button** (Setup) to the renter's number or booking page.
 2. Add the renter's real **prices**, **licences** and **warranty terms** as facts. Guides start using them right away.
 3. Add the renter's licensing board or manufacturer pages as **official sources**.
 4. Older guides that mention a removed fact will fail the cross-check if you move them back to draft and press **Proofread & check**. Self-correction removes the outdated detail.

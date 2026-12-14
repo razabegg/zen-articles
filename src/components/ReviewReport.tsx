@@ -26,3 +26,15 @@ export function AxisCard({ r }: { r: AxisReport }) {
     </div>
   );
 }
+
+export function SeoCard({ r }: { r: import("@/engine/rbseo").SeoReport }) {
+  const color = r.score >= 85 ? "var(--ok)" : r.score >= 60 ? "var(--warn)" : "var(--bad)";
+  return (
+    <div className="card" style={{ marginBottom: 14 }}>
+      <p style={{ fontWeight: 700 }}>Raza Begg SEO: <span style={{ color }}>{r.score}/100</span> <span className="small muted" style={{ fontWeight: 400 }}>· {r.format === "landing" ? "conversion landing page" : "guide"} · {r.intent === "warm" ? "🔥 buyer search" : r.intent === "cold" ? "learning search" : "neutral search"}</span></p>
+      {r.findings.length > 0 && <ul className="small">{r.findings.map((f, i) => <li key={i}><span className={`pill ${f.level === "high" ? "" : "draft"}`}>{f.level}</span> <strong>{f.rule}.</strong> {f.detail} <span className="muted">Fix: {f.fix}</span></li>)}</ul>}
+      {r.passed.length > 0 && <details><summary className="small">Passed ({r.passed.length})</summary><p className="small soft">✓ {r.passed.join(" · ")}</p></details>}
+      <p className="small muted" style={{ margin: 0 }}>Conversion-first SEO, AEO and GEO: warm searchers, the searcher&apos;s exact words, answer first, short pages for buyers, one clear next step, quick answers for AI engines. High findings block publishing.</p>
+    </div>
+  );
+}

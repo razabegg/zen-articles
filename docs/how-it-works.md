@@ -9,7 +9,7 @@ flowchart LR
   E --> F[Cross-check<br/>code]
   F --> G[Self-correction<br/>code, removes only]
   G --> H[Cross-check again]
-  H --> I[Google Axis audit<br/>code]
+  H --> I[Google Axis + Raza Begg SEO<br/>code]
   I -->|all clean| J[Publish: /guides, WordPress, GitHub]
   I -->|anything flagged| K[Waits for you,<br/>with the exact list]
 ```
@@ -85,6 +85,10 @@ Google's published spam and helpful-content guidance, as rules. Each finding has
 
 **Critical and High findings block publishing**, for people and AI agents alike.
 
-## 9. Publishing
+## 9. Raza Begg SEO (code)
 
-When a guide passes, Zen Articles publishes it to every target you turned on, and refreshes the `/guides` list and the sitemap straight away. Built-in pages include Article, FAQPage and BreadcrumbList structured data, canonical URLs and Open Graph tags.
+Search intent decides the page type: buyer searches become short conversion landing pages, learning searches become guides. A scored checklist covers the searcher's words, answer-first intros, the call to action, FAQs and internal links. A landing page without a call to action can't publish. See [raza-begg-seo.md](raza-begg-seo.md).
+
+## 10. Publishing
+
+When a guide passes, Zen Articles publishes it to every target you turned on, refreshes the `/guides` list and the sitemap straight away, and notifies IndexNow engines. Built-in pages include Article, FAQPage and BreadcrumbList structured data, canonical URLs and Open Graph tags.

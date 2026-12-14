@@ -75,12 +75,14 @@ curl -X POST https://YOUR-SITE/api/v1/write_article \
 | `delete_fact` | Remove a fact. |
 | `find_topics` | Ask Google's suggestions for new topic ideas. |
 | `list_topics` | Unwritten ideas, best first. |
-| `write_article` | Draft, proofread, Humanizer, cross-check, self-correct and Axis audit. Saves a draft. 1–5 minutes. |
+| `write_article` | Draft, proofread, Humanizer, cross-check, self-correct, Axis and SEO audit. Buyer searches become landing pages (or pass `format`). Saves a draft. 1–5 minutes. |
 | `import_draft` | Save a draft the agent wrote itself. |
 | `list_articles` | Guides, optionally by status. |
 | `get_article` | One guide in full, with its check report. |
 | `update_article` | Edit a draft (only the fields you pass). |
 | `check_article` | Re-run the full review on a draft and save the corrected text. |
+| `seo_audit` | Raza Begg SEO checklist: intent, page type, search-word match, answer first, call to action, FAQs, internal links. |
+| `get_share_kit` | Reddit, X, LinkedIn, YouTube Short and Medium drafts for a published page (post by hand). |
 | `publish_article` | Publish to every target. **Refused, with reasons, unless every code check is clean.** |
 | `set_article_status` | Back to draft, or archive. |
 | `set_autopilot` | `off`, `draft` or `publish`. |

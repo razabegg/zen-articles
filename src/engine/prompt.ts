@@ -5,6 +5,7 @@
 import type { ArticleDraft, Fact, SiteProfile } from "./types";
 import { parseFaqs, slugify } from "./types";
 import { HUMANIZER_RULES } from "./humanizer";
+import { formatRules, type PageFormat } from "./rbseo";
 
 export function factSheet(facts: Fact[]): string {
   if (!facts.length) return "- (no facts entered yet: write general, verifiable guidance only, with no prices, dates, phone numbers or claims about the business)";
@@ -43,22 +44,26 @@ export const OUTPUT_FORMAT = `OUTPUT FORMAT: reply with ONLY one JSON object, no
   "source_urls": ["https://..."]
 }`;
 
-export function buildDraftPrompt(topic: string, category: string, p: SiteProfile, facts: Fact[]): { system: string; user: string; combined: string } {
-  const system = `You are a careful writer for ${p.name || "a small business website"}${p.niche ? ` (${p.niche})` : ""}. Accuracy beats completeness.\n\n${writingRules(p)}`;
+export function buildDraftPrompt(topic: string, category: string, p: SiteProfile, facts: Fact[], format: PageFormat = "guide"): { system: string; user: string; combined: string } {
+  const rules = format === "landing" ? writingRules(p).replace(/- Length: about 1,200 words[^\n]*\n- Reach that length[^\n]*\n/, "") : writingRules(p);
+  const system = `You are a careful writer for ${p.name || "a small business website"}${p.niche ? ` (${p.niche})` : ""}. Accuracy beats completeness.\n\n${rules}\n\n${formatRules(format, p)}`;
   const user = `TOPIC: ${topic}\nCATEGORY: ${category}\n\nFACT SHEET (verified by the business):\n${factSheet(facts)}\n\n${OUTPUT_FORMAT}\n(faqs: 2–5 real questions answered only from the fact sheet; source_urls: the official links you used.)`;
   return { system, user, combined: `${system}\n\n${user}` };
 }
 
-export function buildProofreadPrompt(d: Pick<ArticleDraft, "title" | "seo_title" | "meta_description" | "intro" | "body_md" | "faqs" | "source_urls">, p: SiteProfile, facts: Fact[]) {
+export function buildProofreadPrompt(d: Pick<ArticleDraft, "title" | "seo_title" | "meta_description" | "intro" | "body_md" | "faqs" | "source_urls" | "format">, p: SiteProfile, facts: Fact[]) {
+  const landing = d.format === "landing";
   const system = `You are the final copy editor and fact-checker for ${p.name || "this site"}'s guides. Accuracy beats completeness.
 
 Your job:
 1. PROOFREAD: fix spelling, grammar, punctuation, awkward or repeated sentences and unclear wording. Keep the plain, warm voice.
 2. FACT-CHECK: compare every factual claim (prices, dates, phone numbers, service areas, numbers, credentials) with the FACT SHEET. If a claim isn't supported, rewrite it generally or remove it. NEVER add new facts, numbers, dates or links.
-3. Keep the structure, headings, length (about 1,200 words; never shorten it), Markdown links and the "What to do next" section. Keep only https links from the fact sheet or official .gov/.edu sites.
+3. Keep the structure, headings, length (${landing ? "a concise landing page of 500–850 words: cut fluff, never pad" : "about 1,200 words; never shorten it"}), Markdown links and the "What to do next" section. Keep only https links from the fact sheet or official .gov/.edu sites.
 4. Keep the SEO title to 65 characters or fewer and the meta description 70–160 characters.
 
-${writingRules(p)}`;
+${landing ? writingRules(p).replace(/- Length: about 1,200 words[^\n]*\n- Reach that length[^\n]*\n/, "") : writingRules(p)}
+
+${formatRules(landing ? "landing" : "guide", p)}`;
   const user = `FACT SHEET (verified by the business):\n${factSheet(facts)}\n\nDRAFT TO CHECK (JSON):\n${JSON.stringify({ title: d.title, seo_title: d.seo_title, meta_description: d.meta_description, intro: d.intro, body_md: d.body_md, faqs: d.faqs, source_urls: d.source_urls })}
 
 ${OUTPUT_FORMAT.replace(/\n}$/, `,

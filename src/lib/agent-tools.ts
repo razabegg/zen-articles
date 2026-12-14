@@ -2,9 +2,10 @@ import "server-only";
 import { q } from "./db";
 import { aiConfig } from "./ai";
 import { getFacts, getMode, getProfile, getTargets, setSetting, type AutopilotMode } from "./settings";
-import { getArticle, listArticles, proofreadArticle, publishArticle, refreshTopics, saveArticle, setStatus, topicIdeas, writeFromTopic } from "./articles";
+import { seoFor, getArticle, listArticles, proofreadArticle, publishArticle, refreshTopics, saveArticle, setStatus, topicIdeas, writeFromTopic } from "./articles";
 import { parseDraft } from "@/engine/prompt";
 import { CATEGORIES, wordCount, type Faq } from "@/engine/types";
+import { shareKit } from "@/engine/rbseo";
 
 /**
  * Everything an AI agent (or a script) can do with Zen Articles. The MCP server, the REST API (/api/v1/<tool>) and
@@ -21,7 +22,7 @@ function summary(a: NonNullable<Awaited<ReturnType<typeof getArticle>>>) {
   return { id: a.id, slug: a.slug, title: a.title, status: a.status, words: wordCount(`${a.intro} ${a.body_md}`), checks_passed: a.review?.passed ?? null, published_at: a.published_at, updated_at: a.updated_at };
 }
 function full(a: NonNullable<Awaited<ReturnType<typeof getArticle>>>) {
-  return { ...summary(a), seo_title: a.seo_title, meta_description: a.meta_description, category: a.category, intro: a.intro, body_md: a.body_md, faqs: a.faqs, source_urls: a.source_urls, review: a.review, published_to: a.published_to };
+  return { ...summary(a), format: a.format ?? "guide", seo_title: a.seo_title, meta_description: a.meta_description, category: a.category, intro: a.intro, body_md: a.body_md, faqs: a.faqs, source_urls: a.source_urls, review: a.review, published_to: a.published_to };
 }
 
 export const TOOLS: AgentTool[] = [
@@ -50,13 +51,13 @@ export const TOOLS: AgentTool[] = [
   { name: "list_topics", description: "Topic ideas not written yet, best first.", input: obj({ limit: { type: "integer", minimum: 1, maximum: 100 } }),
     run: async (a) => ({ topics: await topicIdeas(Math.min(100, Math.max(1, Number(a.limit) || 20))) }) },
   { name: "write_article", description: "Write a ~1,200-word guide for a search phrase from the verified facts: draft, proofread, Humanizer, cross-check, self-correct and Google Axis audit. Saves a draft (never publishes). Takes 2–8 minutes.",
-    input: obj({ topic: { type: "string", description: "What someone would type into Google" }, topic_id: { type: "string", description: "Or the id of a topic from list_topics" }, category: { type: "string", enum: CATEGORIES.map((c) => c.key) } }), slow: true,
+    input: obj({ topic: { type: "string", description: "What someone would type into Google" }, topic_id: { type: "string", description: "Or the id of a topic from list_topics" }, category: { type: "string", enum: CATEGORIES.map((c) => c.key) }, format: { type: "string", enum: ["landing", "guide"], description: "Leave out to choose by search intent: buyer searches get a short landing page" } }), slow: true,
     run: async (a) => {
       let t: { id?: string; query: string; category?: string } | undefined;
       if (str(a.topic_id)) t = (await q<{ id: string; query: string; category: string }>("SELECT id::text, query, category FROM za_topics WHERE id = $1", [str(a.topic_id)]))[0];
       else if (str(a.topic, 200).length >= 5) t = { query: str(a.topic, 200), category: str(a.category) };
       if (!t) throw new Error("Give a topic (5+ characters) or a valid topic_id.");
-      const r = await writeFromTopic(t, "manual");
+      const r = await writeFromTopic({ ...t, ...(a.format === "landing" || a.format === "guide" ? { format: a.format } : {}) }, "manual");
       if (r.error || !r.id) throw new Error(r.error ?? "Couldn't write it.");
       return { id: r.id, review: r.review };
     } },
@@ -73,14 +74,14 @@ export const TOOLS: AgentTool[] = [
   { name: "get_article", description: "One guide in full, with its latest check report.", input: obj({ id: { type: "string", description: "Article id or slug" } }, ["id"]),
     run: async (a) => { const x = await getArticle(str(a.id, 100)); if (!x) throw new Error("Article not found."); return full(x); } },
   { name: "update_article", description: "Edit a draft. Only the fields you pass change. Call check_article afterwards.",
-    input: obj({ id: { type: "string" }, title: { type: "string" }, slug: { type: "string" }, seo_title: { type: "string" }, meta_description: { type: "string" }, category: { type: "string" }, intro: { type: "string" }, body_md: { type: "string" },
+    input: obj({ id: { type: "string" }, title: { type: "string" }, slug: { type: "string" }, seo_title: { type: "string" }, meta_description: { type: "string" }, category: { type: "string" }, format: { type: "string", enum: ["landing", "guide"] }, intro: { type: "string" }, body_md: { type: "string" },
       faqs: { type: "array", items: obj({ q: { type: "string" }, a: { type: "string" } }, ["q", "a"]) }, source_urls: { type: "array", items: { type: "string" } } }, ["id"]),
     run: async (a) => {
       const cur = await getArticle(str(a.id, 100));
       if (!cur) throw new Error("Article not found.");
       if (cur.status !== "draft") throw new Error("Only drafts can be edited. Call set_article_status with status 'draft' first.");
       const pick = (k: string, fallback: string | null) => (typeof a[k] === "string" ? str(a[k], 60000) : fallback);
-      const r = await saveArticle(cur.id, { title: pick("title", cur.title)!, slug: pick("slug", cur.slug)!, seo_title: pick("seo_title", cur.seo_title), meta_description: pick("meta_description", cur.meta_description), category: pick("category", cur.category)!,
+      const r = await saveArticle(cur.id, { title: pick("title", cur.title)!, slug: pick("slug", cur.slug)!, seo_title: pick("seo_title", cur.seo_title), meta_description: pick("meta_description", cur.meta_description), category: pick("category", cur.category)!, format: (pick("format", cur.format ?? "guide") === "landing" ? "landing" : "guide"),
         intro: pick("intro", cur.intro)!, body_md: pick("body_md", cur.body_md)!, faqs: Array.isArray(a.faqs) ? (a.faqs as Faq[]).slice(0, 8) : cur.faqs, source_urls: Array.isArray(a.source_urls) ? (a.source_urls as string[]).filter((u) => typeof u === "string") : cur.source_urls, confirmed: false });
       if (r.error) throw new Error(r.error);
       return { id: cur.id };
@@ -97,6 +98,15 @@ export const TOOLS: AgentTool[] = [
   { name: "set_article_status", description: "Move a guide back to draft (to edit it) or archive it (removes it from the site).",
     input: obj({ id: { type: "string" }, status: { type: "string", enum: ["draft", "archived"] } }, ["id", "status"]),
     run: async (a) => { const r = await setStatus(str(a.id, 100), str(a.status) as "draft" | "archived"); if (r.error) throw new Error(r.error); return { ok: true }; } },
+  { name: "seo_audit", description: "Raza Begg SEO checklist for a guide: search intent, page format, title/intro match, answer-first, call to action, FAQs, internal links. High findings block publishing.",
+    input: obj({ id: { type: "string" } }, ["id"]), run: async (a) => { const x = await getArticle(str(a.id, 100)); if (!x) throw new Error("Article not found."); return seoFor(x, x.review?.topic, x.id); } },
+  { name: "get_share_kit", description: "Drafts for posting a published guide's answer on Reddit, X, LinkedIn, YouTube Shorts and Medium, so answer engines can find and cite it (GEO). Post by hand, follow each community's rules.",
+    input: obj({ id: { type: "string" } }, ["id"]), run: async (a) => {
+      const x = await getArticle(str(a.id, 100));
+      if (!x || x.status !== "published") throw new Error("Publish the guide first.");
+      const p = await getProfile();
+      return shareKit(x, p, `${p.url}/guides/${x.slug}`);
+    } },
   { name: "set_autopilot", description: "Daily autopilot: 'off', 'draft' (write one a day, a person approves) or 'publish' (publish by itself when every code check is clean).",
     input: obj({ mode: { type: "string", enum: ["off", "draft", "publish"] } }, ["mode"]),
     run: async (a) => { const m = str(a.mode) as AutopilotMode; if (!["off", "draft", "publish"].includes(m)) throw new Error("mode must be off, draft or publish"); await setSetting("autopilot_mode", m); return { mode: m }; } },
