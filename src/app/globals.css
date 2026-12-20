@@ -1,21 +1,22 @@
-/* Zen Articles uses the same look as the TryScholarships admin: light canvas, white cards,
-   blue brand, Nunito Sans, rounded controls. */
+/* Zen Articles look: Retire Rich dashboard colours. Royal-blue header bar, light blue canvas,
+   white cards, orange primary actions, green for good news, Nunito Sans, rounded controls. */
 :root {
-  --bg: #F8FAFC; --card: #ffffff; --ink: #0F172A; --soft: #334155; --muted: #475569; --line: #E2E8F0; --line-strong: #CBD5E1;
-  --brand: #2563EB; --brand-dark: #1D4ED8; --brand-soft: #DBEAFE; --brand-ink: #ffffff;
-  --ok-bg: #D1FAE5; --ok: #047857; --warn-bg: #FEF3C7; --warn: #B45309; --bad-bg: #FEE2E2; --bad: #B91C1C;
+  --bg: #eef4ff; --card: #ffffff; --ink: #141726; --soft: #33394f; --muted: #5a6078; --line: #e5eaf7; --line-strong: #c9d3ec;
+  --brand: #1e46d3; --brand-dark: #1838a8; --brand-soft: #e3ebff; --brand-ink: #ffffff;
+  --accent: #fe6f18; --accent-dark: #e05a0c; --accent-ink: #ffffff;
+  --ok-bg: #dcf7e8; --ok: #0f7a40; --warn-bg: #FEF3C7; --warn: #B45309; --bad-bg: #FEE2E2; --bad: #B91C1C;
   --radius: 20px; --font: "Nunito Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --shadow: 0 1px 2px rgba(15,23,42,.04), 0 4px 16px rgba(15,23,42,.04);
+  --shadow: 0 1px 2px rgba(20,23,38,.04), 0 4px 16px rgba(30,70,211,.06);
   --text-scale: 1;
 }
 /* Dark palette: follows the system setting unless the visitor picks Light, or picks Dark directly. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) { --bg: #0B1120; --card: #111A2E; --ink: #E2E8F0; --soft: #CBD5E1; --muted: #94A3B8; --line: #1E293B; --line-strong: #334155;
-    --brand: #60A5FA; --brand-dark: #3B82F6; --brand-soft: #1E3A8A; --brand-ink: #0B1120; --ok-bg: #064E3B; --ok: #6EE7B7; --warn-bg: #451A03; --warn: #FCD34D; --bad-bg: #450A0A; --bad: #FCA5A5;
+    --brand: #7EA2FF; --brand-dark: #5B86F5; --brand-soft: #1E2F6B; --brand-ink: #0B1120; --accent: #FF8F4D; --accent-dark: #FE6F18; --accent-ink: #0B1120; --ok-bg: #064E3B; --ok: #6EE7B7; --warn-bg: #451A03; --warn: #FCD34D; --bad-bg: #450A0A; --bad: #FCA5A5;
     --shadow: none; }
 }
 :root[data-theme="dark"] { --bg: #0B1120; --card: #111A2E; --ink: #E2E8F0; --soft: #CBD5E1; --muted: #94A3B8; --line: #1E293B; --line-strong: #334155;
-  --brand: #60A5FA; --brand-dark: #3B82F6; --brand-soft: #1E3A8A; --brand-ink: #0B1120; --ok-bg: #064E3B; --ok: #6EE7B7; --warn-bg: #451A03; --warn: #FCD34D; --bad-bg: #450A0A; --bad: #FCA5A5;
+  --brand: #7EA2FF; --brand-dark: #5B86F5; --brand-soft: #1E2F6B; --brand-ink: #0B1120; --accent: #FF8F4D; --accent-dark: #FE6F18; --accent-ink: #0B1120; --ok-bg: #064E3B; --ok: #6EE7B7; --warn-bg: #451A03; --warn: #FCD34D; --bad-bg: #450A0A; --bad: #FCA5A5;
   --shadow: none; }
 :root[data-text="large"] { --text-scale: 1.125; }
 :root[data-text="xlarge"] { --text-scale: 1.25; }
@@ -54,6 +55,8 @@ input:focus, select:focus, textarea:focus { border-color: var(--brand); outline:
 textarea { min-height: 120px; }
 textarea.tall { min-height: 460px; font-family: ui-monospace, Menlo, monospace; font-size: .92rem; }
 .field { margin-bottom: 16px; }
+.btn.primary, .btn:not(.secondary):not(.danger) { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn.primary:hover, .btn:not(.secondary):not(.danger):hover { background: var(--accent-dark); border-color: var(--accent-dark); }
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 46px; padding: 0 20px; border-radius: 16px; border: 2px solid var(--brand); background: var(--brand); color: var(--brand-ink); font: inherit; font-size: 1rem; font-weight: 800; cursor: pointer; text-decoration: none; transition: background-color .15s, border-color .15s, color .15s; }
 .btn:hover { background: var(--brand-dark); border-color: var(--brand-dark); }
 .btn.secondary { background: var(--card); color: var(--ink); border-color: var(--line-strong); }
@@ -69,10 +72,10 @@ table { width: 100%; border-collapse: collapse; }
 th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
 th { background: var(--bg); font-size: .9rem; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; }
 .scroll { overflow-x: auto; }
-nav.admin { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; padding: 14px 18px; border-bottom: 1px solid var(--line); background: var(--card); box-shadow: 0 1px 2px rgba(15,23,42,.04); }
-nav.admin a { text-decoration: none; font-weight: 700; color: var(--muted); padding: 6px 4px; border-bottom: 2px solid transparent; }
-nav.admin a:hover { color: var(--brand); }
-nav.admin a.brand { color: var(--ink); font-weight: 800; margin-right: 10px; border-bottom-color: transparent; }
+nav.admin { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; padding: 14px 18px; background: var(--brand); box-shadow: 0 2px 8px rgba(30,70,211,.25); }
+nav.admin a { text-decoration: none; font-weight: 700; color: #ffffff; opacity: .88; padding: 6px 4px; border-bottom: 3px solid transparent; }
+nav.admin a:hover { opacity: 1; border-bottom-color: var(--accent); }
+nav.admin a.brand { color: #ffffff; opacity: 1; font-weight: 800; margin-right: 10px; border-bottom-color: transparent; }
 .banner { background: var(--warn-bg); color: var(--warn); padding: 10px 18px; text-align: center; font-weight: 700; }
 .prose { font-size: 1.08rem; } .prose h2 { margin-top: 1.6em; } .prose ul, .prose ol { padding-left: 1.3em; } .prose li { margin-bottom: .3em; }
 .prose blockquote { border-left: 4px solid var(--brand); margin: 0 0 1em; padding-left: 1em; color: var(--soft); }

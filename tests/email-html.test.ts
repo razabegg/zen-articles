@@ -19,7 +19,7 @@ describe("approval email", () => {
   });
   it("colours boxes by tone and skips empty sections", () => {
     const html = approvalHtml(email);
-    expect(html).toContain("#ecfdf5"); // ok green
+    expect(html).toContain("#dcf7e8"); // ok green
     expect(html).toContain("#fffbeb"); // warn amber
     expect(html).not.toContain("Before publishing");
   });
