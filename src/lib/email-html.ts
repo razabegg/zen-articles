@@ -22,7 +22,7 @@ export interface ApprovalEmail {
 
 /** Same palette as the admin notes (globals.css) so the email matches the back office. */
 const TONE: Record<Tone, { bg: string; ink: string; border: string }> = {
-  ok: { bg: "#ecfdf5", ink: "#065f46", border: "#a7f3d0" },
+  ok: { bg: "#dcf7e8", ink: "#0f7a40", border: "#a7e9c4" },
   warn: { bg: "#fffbeb", ink: "#92400e", border: "#fde68a" },
   bad: { bg: "#fef2f2", ink: "#991b1b", border: "#fecaca" },
   info: { bg: "#eff6ff", ink: "#1e40af", border: "#bfdbfe" },
@@ -57,7 +57,7 @@ export function approvalHtml(e: ApprovalEmail): string {
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;background:#ffffff;border-radius:20px;padding:24px">
 <tr><td style="padding-bottom:16px">
 <div style="font-size:20px;font-weight:800;margin-bottom:12px">${esc(e.headline)}</div>
-<a href="${esc(e.href)}" style="display:inline-block;background:#2563EB;color:#ffffff;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:12px">${esc(e.buttonLabel)}</a>
+<a href="${esc(e.href)}" style="display:inline-block;background:#fe6f18;color:#ffffff;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:12px">${esc(e.buttonLabel)}</a>
 </td></tr>
 ${boxes}
 </table></td></tr></table></body></html>`;
