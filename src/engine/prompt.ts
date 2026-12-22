@@ -3,7 +3,7 @@
  * for the AI's answer (or a draft pasted in by hand). Pure functions. Only business facts go into prompts.
  */
 import type { ArticleDraft, Fact, SiteProfile } from "./types";
-import { parseFaqs, slugify } from "./types";
+import { BANNED, parseFaqs, slugify } from "./types";
 import { HUMANIZER_RULES } from "./humanizer";
 import { formatRules, type PageFormat } from "./rbseo";
 
@@ -28,7 +28,7 @@ export function writingRules(p: SiteProfile): string {
 - End with a practical "## What to do next" section.
 - Facts: use ONLY the facts in the FACT SHEET. Never invent prices, dates, phone numbers, statistics, awards, certifications, reviews, testimonials or guarantees. If a detail isn't in the fact sheet, describe it generally or say to ask for a quote.
 - Links: link official sources from the fact sheet with [text](https://...) Markdown. Link other guides on this site with paths like [related guide](${guides}/some-guide) only if you know they exist. No competitor or directory sites.
-- Never use fake urgency (act now, limited time) or "#1 / best in town" claims. No hard sales pitch inside the body: the site adds its own call to action.${p.voice ? `\n- Voice: ${p.voice}` : ""}
+- Never write any of these (they block publishing): ${BANNED.map(([, , say]) => say).join("; ")}. No hard sales pitch inside the body: the site adds its own call to action.${p.voice ? `\n- Voice: ${p.voice}` : ""}
 
 ${HUMANIZER_RULES}`;
 }

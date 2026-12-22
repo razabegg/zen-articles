@@ -124,3 +124,17 @@ describe("prompts, parsing, rendering, rules", () => {
     expect(p.join(" ")).toMatch(/slug.*Title is too short.*Meta description.*introduction.*words.*guarantee.*urgency/s);
   });
 });
+
+describe("banned promise wording (shared list)", () => {
+  it("the writer is told every banned phrase, including guarantee", () => {
+    const rules = buildDraftPrompt("gutter cleaning", "Home", EMPTY_PROFILE, []).system;
+    expect(rules).toContain("guarantee, guaranteed, guarantees");
+  });
+  it("self-correct removes a promise sentence and keeps the rest", () => {
+    const draft = { title: "Gutter guide for Austin homes", seo_title: null, meta_description: "x".repeat(90), intro: "Clean gutters in spring prevent damage.", body_md: "## Cleaning\n\nClean them twice a year. We guarantee the results. Check the drain first.", faqs: [], source_urls: [] };
+    const { fixed, notes } = autoCorrect(draft, []);
+    expect(fixed.body_md).not.toMatch(/guarantee/i);
+    expect(fixed.body_md).toContain("Clean them twice a year.");
+    expect(notes.some((n) => n.includes("promise or urgency wording"))).toBe(true);
+  });
+});

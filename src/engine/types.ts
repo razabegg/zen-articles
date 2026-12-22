@@ -58,15 +58,17 @@ export function repetition(text: string): number {
   return 1 - new Set(s).size / s.length;
 }
 
-/** Promises and pressure tactics an honest guide never uses. */
+/** Promises and pressure tactics an honest guide never uses. One list feeds the writer prompt, the compliance check and self-correction. */
+export const BANNED: [RegExp, string, string][] = [
+  [/\bguarantee[sd]?\b|\b100% (?:guaranteed|success|satisfaction)\b/i, 'Remove "guarantee" language unless a written guarantee is one of your verified facts.', "guarantee, guaranteed, guarantees"],
+  [/\b(?:act now|limited time|hurry|only \d+ (?:spots|left)|before it'?s too late)\b/i, "Remove fake urgency (act now, limited time, hurry).", "act now, limited time, hurry, only N spots left"],
+  [/\b(?:#1|number one|best in (?:town|the city|the state|texas|america))\b/i, 'Remove "#1" or "best in…" claims unless they\'re a verified fact with a source.', '"#1", "number one", "best in town"'],
+  [/\b(?:testimonial|five[- ]star review|our customers say)\b/i, "Don't invent reviews or testimonials.", "testimonials, five-star reviews, 'our customers say'"],
+];
+
 export function complianceIssues(a: Pick<ArticleDraft, "title" | "intro" | "body_md" | "faqs">): string[] {
   const text = [a.title, a.intro, a.body_md, ...a.faqs.flatMap((f) => [f.q, f.a])].join("\n");
-  const out: string[] = [];
-  if (/\bguarantee[sd]?\b|\b100% (?:guaranteed|success|satisfaction)\b/i.test(text)) out.push('Remove "guarantee" language unless a written guarantee is one of your verified facts.');
-  if (/\b(?:act now|limited time|hurry|only \d+ (?:spots|left)|before it'?s too late)\b/i.test(text)) out.push("Remove fake urgency (act now, limited time, hurry).");
-  if (/\b(?:#1|number one|best in (?:town|the city|the state|texas|america))\b/i.test(text)) out.push('Remove "#1" or "best in…" claims unless they\'re a verified fact with a source.');
-  if (/\b(?:testimonial|five[- ]star review|our customers say)\b/i.test(text)) out.push("Don't invent reviews or testimonials.");
-  return out;
+  return BANNED.filter(([re]) => re.test(text)).map(([, msg]) => msg);
 }
 
 /** Everything that must be true before a guide can be published, in plain words. */
