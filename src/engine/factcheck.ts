@@ -3,7 +3,7 @@
  * Every price, date, phone number and link in a guide is compared with the business's verified facts.
  * Anything that isn't backed is listed, and autoCorrect() takes it out (it never replaces it with a guess).
  */
-import type { ArticleDraft, Fact, SiteProfile } from "./types";
+import { BANNED, type ArticleDraft, type Fact, type SiteProfile } from "./types";
 import type { AxisReport } from "./axis";
 import type { SeoReport } from "./rbseo";
 
@@ -104,7 +104,17 @@ export function autoCorrect<D extends Pick<ArticleDraft, "title" | "seo_title" |
   const hit = (s: string) => figures.some((f) => new RegExp(`(^|[^\\w$])${escRe(f)}(?![\\w])`, "i").test(s));
   const dropToken = (s: string) => figures.reduce((t, f) => t.replace(new RegExp(`\\s*${escRe(f)}`, "gi"), ""), s).replace(/\s{2,}/g, " ").replace(/\s+([,.:;!?])/g, "$1").trim();
 
-  const prose = (text: string): string => text.split("\n").map((line) => {
+  // Promise and urgency wording goes, sentence by sentence (a heading that carries it goes whole).
+  const bannedIn = (s: string) => BANNED.some(([re]) => re.test(s));
+  const stripBanned = (text: string): string => text.split("\n").map((line) => {
+    if (!bannedIn(line)) return line;
+    const head = line.match(/^(\s*(?:#{1,6}\s+|[-*]\s+|\d+\.\s+|>\s*)?)(.*)$/)!;
+    if (/^\s*#/.test(head[1])) { notes.push(`Removed the heading "${head[2].trim()}" (promise or urgency wording).`); return ""; }
+    const kept = head[2].split(/(?<=[.!?])\s+(?=[A-Z0-9"“(*[])/).filter((s) => { if (bannedIn(s)) { notes.push(`Removed: "${s.trim().slice(0, 140)}" (promise or urgency wording).`); return false; } return true; });
+    return kept.length ? head[1] + kept.join(" ") : "";
+  }).join("\n");
+  const prose = (text: string): string => factProse(stripBanned(text));
+  const factProse = (text: string): string => text.split("\n").map((line) => {
     const l = line.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (m, words: string, url: string) => {
       if (badLinks.has(url)) { notes.push(`Unlinked "${words}" (${url.startsWith("/") ? "that guide isn't published" : "not an approved site"}).`); return words; }
       return m;
