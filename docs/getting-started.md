@@ -125,6 +125,7 @@ Submit your site's sitemap in Google Search Console at `https://guides.yoursite.
 | Admin password is "not accepted" | Check `ADMIN_PASSWORD` is saved in Vercel and that you redeployed after adding it. |
 | Domain says "DNS Change Recommended" or "Invalid configuration" | Check the CNAME name is `guides` and the target matches Vercel exactly. Turn the Cloudflare proxy off. Wait a few minutes, then refresh. |
 | Still shows "Unlicensed copy" after pasting the key | Make sure the whole key was pasted, starting with `ZA1.`, with nothing added or removed. |
+| "Zen Articles was updated" after pressing a button | You redeployed while the page was open. Reload the page and enter the change again. |
 | Environment variable changes don't take effect | Changes only apply after a **redeploy**. Go to **Deployments** and redeploy. |
 
 Every change to a Vercel environment variable needs a redeploy before it works.
