@@ -12,10 +12,11 @@ export async function setSetting(key: string, value: unknown): Promise<void> {
 
 /**
  * The address of this app, used for its own links: guide pages, canonical URLs, sitemap, approval emails and the agent API.
- * SITE_URL decides. The main website from Setup is only a fallback for older copies that never set SITE_URL.
+ * SITE_URL decides. Without it, Vercel's own record of the app's domain is used; the main website from Setup is the last resort,
+ * because the guides usually don't live there.
  */
 export function appAddress(mainSite = "", env: Record<string, string | undefined> = process.env): string {
-  const a = (env.SITE_URL || mainSite || env.VERCEL_PROJECT_PRODUCTION_URL || "").trim().replace(/\/+$/, "");
+  const a = (env.SITE_URL || env.VERCEL_PROJECT_PRODUCTION_URL || mainSite || "").trim().replace(/\/+$/, "");
   return a && !/^https?:\/\//i.test(a) ? `https://${a}` : a;
 }
 
