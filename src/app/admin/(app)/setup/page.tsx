@@ -1,3 +1,4 @@
+import { KeepForm } from "@/components/KeepForm";
 import { Notice } from "@/components/Notice";
 import { addFact, deleteFact, saveAiChain, saveLicence, saveProfile, saveTargets } from "../../actions";
 import { getFacts, getProfile, getSetting, getTargets } from "@/lib/settings";
@@ -31,17 +32,17 @@ export default async function Setup({ searchParams }: { searchParams: Promise<Re
         {process.env.SITE_URL
           ? <p className="small soft">This app lives at <code>{p.appUrl}</code> (<code>SITE_URL</code> in your host&apos;s settings). Guide links, the sitemap and approval emails use that address.</p>
           : <p className="note warn">Set <code>SITE_URL</code> in your host&apos;s environment settings to the address of this app, for example https://guides.example-roofing.com, then redeploy. Until then guide links use {p.appUrl ? <code>{p.appUrl}</code> : "no address"}, which may be wrong.</p>}
-        <form action={saveProfile}>
+        <KeepForm action={saveProfile}>
           <div className="grid2">
             <div className="field"><label htmlFor="name">Business or site name</label><input id="name" name="name" defaultValue={p.name} placeholder="Example Roofing Co" /></div>
-            <div className="field"><label htmlFor="url">Your main website</label><input id="url" name="url" type="url" defaultValue={p.url} placeholder="https://example-roofing.com" /></div>
+            <div className="field"><label htmlFor="url">Your main website</label><input id="url" name="url" inputMode="url" defaultValue={p.url} placeholder="https://example-roofing.com" /></div>
             <div className="field"><label htmlFor="niche">What you do (niche)</label><input id="niche" name="niche" defaultValue={p.niche} placeholder="roof repair and replacement" /></div>
             <div className="field"><label htmlFor="location">Location (blank for national)</label><input id="location" name="location" defaultValue={p.location} placeholder="Dallas–Fort Worth, TX" /></div>
           </div>
           <div className="field"><label htmlFor="audience">Who the guides are for</label><input id="audience" name="audience" defaultValue={p.audience} placeholder="homeowners in Dallas–Fort Worth deciding whether to repair or replace a roof" /></div>
           <div className="grid2">
             <div className="field"><label htmlFor="ctaText">Call-to-action button</label><input id="ctaText" name="ctaText" defaultValue={p.ctaText} placeholder="Get a free quote" maxLength={60} /></div>
-            <div className="field"><label htmlFor="ctaUrl">Button link</label><input id="ctaUrl" name="ctaUrl" defaultValue={p.ctaUrl} placeholder="https://example.com/contact or tel:+12145550182" /></div>
+            <div className="field"><label htmlFor="ctaUrl">Button link</label><input id="ctaUrl" name="ctaUrl" defaultValue={p.ctaUrl} placeholder="example.com/contact or (214) 555-0182" /></div>
           </div>
           <p className="small muted" style={{ marginTop: -6 }}>Shown at the top and bottom of every page (Raza Begg SEO: one clear next step). Landing pages can&apos;t publish without it.</p>
           <div className="field"><label htmlFor="voice">Voice notes (optional)</label><input id="voice" name="voice" defaultValue={p.voice} placeholder="Friendly and practical. Mention that hail season is March to June only if it's in the facts." /></div>
@@ -52,7 +53,7 @@ export default async function Setup({ searchParams }: { searchParams: Promise<Re
             <div className="field"><label htmlFor="keywords">Topic words (a topic must contain one; defaults to your niche and services)</label><textarea id="keywords" name="keywords" defaultValue={p.keywords.join("\n")} /></div>
           </details>
           <button className="btn">Save site details</button>
-        </form>
+        </KeepForm>
       </section>
 
       <section className="card" id="facts" aria-labelledby="facts-h">
@@ -64,23 +65,23 @@ export default async function Setup({ searchParams }: { searchParams: Promise<Re
             <tbody>{facts.map((f) => (
               <tr key={f.id}><td className="small">{KINDS.find((k) => k.key === f.kind)?.label}</td>
                 <td><strong>{f.label}</strong>{f.value ? `: ${f.value}` : ""}{f.url && <div className="small"><a href={f.url} target="_blank" rel="noopener nofollow">{f.url}</a></div>}</td>
-                <td><form action={deleteFact}><input type="hidden" name="id" value={f.id} /><button className="btn danger" style={{ minHeight: 34, padding: "0 10px" }} aria-label={`Remove ${f.label}`}>Remove</button></form></td></tr>))}</tbody>
+                <td><KeepForm action={deleteFact}><input type="hidden" name="id" value={f.id} /><button className="btn danger" style={{ minHeight: 34, padding: "0 10px" }} aria-label={`Remove ${f.label}`}>Remove</button></KeepForm></td></tr>))}</tbody>
           </table></div>
         )}
-        <form action={addFact} style={{ marginTop: 14 }}>
+        <KeepForm action={addFact} style={{ marginTop: 14 }}>
           <div className="grid2">
             <div className="field"><label htmlFor="kind">Kind</label><select id="kind" name="kind" defaultValue="service">{KINDS.map((k) => <option key={k.key} value={k.key}>{k.label}: {k.hint}</option>)}</select></div>
             <div className="field"><label htmlFor="label">Name</label><input id="label" name="label" required placeholder="Roof inspection" /></div>
             <div className="field"><label htmlFor="value">Detail (optional)</label><input id="value" name="value" placeholder="$150, takes about an hour" /></div>
-            <div className="field"><label htmlFor="furl">Source link (optional)</label><input id="furl" name="url" type="url" placeholder="https://…" /></div>
+            <div className="field"><label htmlFor="furl">Source link (optional)</label><input id="furl" name="url" inputMode="url" placeholder="https://…" /></div>
           </div>
           <button className="btn">Add fact</button>
-        </form>
+        </KeepForm>
       </section>
 
       <section className="card" aria-labelledby="pub-h">
         <h2 id="pub-h">3. Where to publish</h2>
-        <form action={saveTargets}>
+        <KeepForm action={saveTargets}>
           <p><label style={{ fontWeight: 400 }}><input type="checkbox" name="site" defaultChecked={t.site} /> <strong>This app&apos;s guide pages</strong> at /guides (good for new sites)</label></p>
           <fieldset className="card" style={{ marginBottom: 12 }}>
             <legend><label style={{ fontWeight: 400 }}><input type="checkbox" name="wp_on" defaultChecked={t.wordpress.on} /> <strong>WordPress</strong></label></legend>
@@ -101,7 +102,7 @@ export default async function Setup({ searchParams }: { searchParams: Promise<Re
             <div className="field"><label htmlFor="gh_dir">Folder</label><input id="gh_dir" name="gh_dir" defaultValue={t.github.dir} /></div>
           </fieldset>
           <button className="btn">Save publishing settings</button>
-        </form>
+        </KeepForm>
       </section>
 
       <section className="card" aria-labelledby="ai-h">
@@ -109,7 +110,7 @@ export default async function Setup({ searchParams }: { searchParams: Promise<Re
         <p className="small soft">Choose the models to use, in order. If the first is slow, busy or fails, the next one is tried, so one slow model doesn&apos;t stop the daily guide. Up to {MAX_CHAIN} models.</p>
         {chain.length ? <p>Now using: {chain.map((e, i) => <span key={i}>{i > 0 && " → "}<code>{e.model}</code></span>)}</p> : <p className="note warn">No model is connected yet. Choose one below and save.</p>}
         {savedChain.filter((e) => !hasKey(e.provider)).map((e) => <p key={e.provider + e.model} className="note warn">{e.model}: no {e.provider} key is set in your host&apos;s environment settings, so it is skipped.</p>)}
-        <form action={saveAiChain}>
+        <KeepForm action={saveAiChain}>
           {Array.from({ length: MAX_CHAIN }).map((_, i) => {
             const saved = savedChain[i];
             const inCatalog = !!saved && MODEL_CATALOG.some((o) => catalogKey(o) === catalogKey(saved));
@@ -150,7 +151,7 @@ export default async function Setup({ searchParams }: { searchParams: Promise<Re
             <button className="btn" name="test" value="0">Save</button>
             <button className="btn secondary" name="test" value="1">Save and test</button>
           </div>
-        </form>
+        </KeepForm>
         <p className="small soft" style={{ marginTop: 12 }}>Keys are set in your host&apos;s environment settings: <code>OPENROUTER_API_KEY</code>, <code>XAI_API_KEY</code>, <code>OPENAI_API_KEY</code> (+ optional <code>OPENAI_BASE_URL</code>), or <code>OLLAMA_BASE_URL</code>. Your key, your bill: Zen Articles never sees it.</p>
       </section>
 
@@ -158,11 +159,11 @@ export default async function Setup({ searchParams }: { searchParams: Promise<Re
         <h2 id="lic-h">5. Licence</h2>
         {licence ? <p className="note ok">✓ Lifetime licence for {licence.email} (issued {licence.issued}).</p>
           : <p className="note warn">Unlicensed. Everything works; a licence removes the notice and supports development. <a href={BUY_URL} target="_blank" rel="noopener">Get a lifetime licence</a>.</p>}
-        <form action={saveLicence} className="row">
+        <KeepForm action={saveLicence} className="row">
           <label htmlFor="licence" className="sr-only">Licence key</label>
           <input id="licence" name="licence" defaultValue={savedKey} placeholder="ZA1.…" style={{ flex: 1, minWidth: 220 }} />
           <button className="btn">Save key</button>
-        </form>
+        </KeepForm>
       </section>
     </>
   );

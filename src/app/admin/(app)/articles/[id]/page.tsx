@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { KeepForm } from "@/components/KeepForm";
 import { Notice } from "@/components/Notice";
 import { Submit } from "@/components/Submit";
 import { AxisCard, ReviewReport, SeoCard } from "@/components/ReviewReport";
@@ -33,11 +34,11 @@ export default async function EditArticle({ params, searchParams }: { params: Pr
         <SeoCard r={seo} />
         <AxisCard r={axis} />
         <div className="row">
-          {editable && <form action={proofreadAction}><input type="hidden" name="id" value={a.id} /><Submit pending="Proofreading and checking (1–5 min)…" className="btn secondary">🔎 Proofread &amp; check</Submit></form>}
-          {editable && <form action={publishAction}><input type="hidden" name="id" value={a.id} /><Submit pending="Publishing…">Publish</Submit></form>}
-          {a.status === "published" && <form action={publishAction}><input type="hidden" name="id" value={a.id} /><Submit pending="Updating…" className="btn secondary">Re-send to publishing targets</Submit></form>}
-          {a.status !== "draft" && <form action={statusAction}><input type="hidden" name="id" value={a.id} /><input type="hidden" name="to" value="draft" /><button className="btn secondary">Back to draft (edit)</button></form>}
-          {a.status !== "archived" && <form action={statusAction}><input type="hidden" name="id" value={a.id} /><input type="hidden" name="to" value="archived" /><button className="btn danger">Archive</button></form>}
+          {editable && <KeepForm action={proofreadAction} include="edit"><input type="hidden" name="id" value={a.id} /><Submit pending="Proofreading and checking (1–5 min)…" className="btn secondary">🔎 Proofread &amp; check</Submit></KeepForm>}
+          {editable && <KeepForm action={publishAction} include="edit"><input type="hidden" name="id" value={a.id} /><Submit pending="Publishing…">Publish</Submit></KeepForm>}
+          {a.status === "published" && <KeepForm action={publishAction} include="edit"><input type="hidden" name="id" value={a.id} /><Submit pending="Updating…" className="btn secondary">Re-send to publishing targets</Submit></KeepForm>}
+          {a.status !== "draft" && <KeepForm action={statusAction} include="edit"><input type="hidden" name="id" value={a.id} /><input type="hidden" name="to" value="draft" /><button className="btn secondary">Back to draft (edit)</button></KeepForm>}
+          {a.status !== "archived" && <KeepForm action={statusAction} include="edit"><input type="hidden" name="id" value={a.id} /><input type="hidden" name="to" value="archived" /><button className="btn danger">Archive</button></KeepForm>}
         </div>
         {a.published_to.length > 0 && <ul className="small" style={{ marginTop: 12 }}>{a.published_to.map((p, i) => <li key={i}>{p.target}: {p.removed ? <span className="muted">taken down</span> : p.ok ? (p.url ? <a href={p.url} target="_blank" rel="noopener">{p.url}</a> : "ok") : <span style={{ color: "var(--bad)" }}>{p.error}</span>}</li>)}</ul>}
       </section>
@@ -46,7 +47,7 @@ export default async function EditArticle({ params, searchParams }: { params: Pr
 
       <section className="card" aria-label="Content">
         {!editable && <p className="note warn">Published and archived guides are locked. Press &quot;Back to draft&quot; to edit; a published guide goes offline until you publish it again.</p>}
-        <form action={saveArticleAction}>
+        <KeepForm id="edit" action={saveArticleAction}>
           <input type="hidden" name="id" value={a.id} />
           <fieldset disabled={!editable} style={{ border: 0, padding: 0, margin: 0 }}>
             <div className="field"><label htmlFor="title">Title</label><input id="title" name="title" defaultValue={a.title} required /></div>
@@ -66,7 +67,7 @@ export default async function EditArticle({ params, searchParams }: { params: Pr
             <p><label style={{ fontWeight: 400 }}><input type="checkbox" name="confirmed" defaultChecked={a.confirmed} /> I&apos;ve read this guide and the facts are right (needed to publish by hand)</label></p>
             {editable && <button className="btn">Save changes</button>}
           </fieldset>
-        </form>
+        </KeepForm>
       </section>
 
       <section className="card" aria-labelledby="hist-h">
