@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { generateKeyPairSync } from "node:crypto";
-import { issueLicence, verifyLicence } from "@/lib/licence-core";
+import { issueLicence, licenceDue, verifyLicence } from "@/lib/licence-core";
 
 describe("licence keys", () => {
   const { publicKey, privateKey } = generateKeyPairSync("ed25519");
@@ -21,5 +21,21 @@ describe("licence keys", () => {
     expect(verifyLicence(key)).toBeNull();                 // not signed by the real seller key
     expect(verifyLicence("hello", pub)).toBeNull();
     expect(verifyLicence(null)).toBeNull();
+  });
+});
+
+describe("who gets a key", () => {
+  const session = (product: unknown, extra = {}) => ({ livemode: true, payment_status: "paid", customer_details: { email: "a@b.co" }, line_items: { data: [{ price: { product: product as { id: string; name: string } } }] }, ...extra });
+  const zen = { id: "prod_zen", name: "Zen Articles lifetime licence" };
+  it("needs a live, paid checkout for Zen Articles", () => {
+    expect(licenceDue(session(zen))).toEqual({ due: true, email: "a@b.co" });
+    expect(licenceDue(session(zen, { livemode: false }))).toEqual({ due: false, reason: "test" });
+    expect(licenceDue(session(zen, { payment_status: "unpaid" }))).toEqual({ due: false, reason: "unpaid" });
+    expect(licenceDue(session({ id: "prod_x", name: "Rank and Rent course" }))).toEqual({ due: false, reason: "other_product" });
+    expect(licenceDue({ livemode: true, payment_status: "paid", customer_details: { email: "a@b.co" } })).toEqual({ due: false, reason: "other_product" });
+  });
+  it("uses the product ID when one is set", () => {
+    expect(licenceDue(session({ id: "prod_zen", name: "Renamed" }), "prod_zen").due).toBe(true);
+    expect(licenceDue(session({ id: "prod_x", name: "Zen Articles mug" }), "prod_zen").due).toBe(false);
   });
 });

@@ -95,9 +95,9 @@ export const TOOLS: AgentTool[] = [
       if (r.error) throw new Error(r.error);
       return { published: true, results: r.results };
     } },
-  { name: "set_article_status", description: "Move a guide back to draft (to edit it) or archive it (removes it from the site).",
+  { name: "set_article_status", description: "Move a guide back to draft (to edit it) or archive it. Either way a published guide is taken offline here, on WordPress and on GitHub; still_live lists anything that couldn't be removed.",
     input: obj({ id: { type: "string" }, status: { type: "string", enum: ["draft", "archived"] } }, ["id", "status"]),
-    run: async (a) => { const r = await setStatus(str(a.id, 100), str(a.status) as "draft" | "archived"); if (r.error) throw new Error(r.error); return { ok: true }; } },
+    run: async (a) => { const r = await setStatus(str(a.id, 100), str(a.status) as "draft" | "archived"); if (r.error) throw new Error(r.error); return { ok: true, ...(r.stillLive ? { still_live: r.stillLive } : {}) }; } },
   { name: "seo_audit", description: "Raza Begg SEO checklist for a guide: search intent, page format, title/intro match, answer-first, call to action, FAQs, internal links. High findings block publishing.",
     input: obj({ id: { type: "string" } }, ["id"]), run: async (a) => { const x = await getArticle(str(a.id, 100)); if (!x) throw new Error("Article not found."); return seoFor(x, x.review?.topic, x.id); } },
   { name: "get_share_kit", description: "Drafts for posting a published guide's answer on Reddit, X, LinkedIn, YouTube Shorts and Medium, so answer engines can find and cite it (GEO). Post by hand, follow each community's rules.",
@@ -105,7 +105,7 @@ export const TOOLS: AgentTool[] = [
       const x = await getArticle(str(a.id, 100));
       if (!x || x.status !== "published") throw new Error("Publish the guide first.");
       const p = await getProfile();
-      return shareKit(x, p, `${p.url}/guides/${x.slug}`);
+      return shareKit(x, p, `${p.appUrl}/guides/${x.slug}`);
     } },
   { name: "set_autopilot", description: "Daily autopilot: 'off', 'draft' (write one a day, a person approves) or 'publish' (publish by itself when every code check is clean).",
     input: obj({ mode: { type: "string", enum: ["off", "draft", "publish"] } }, ["mode"]),

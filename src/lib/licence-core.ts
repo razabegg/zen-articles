@@ -28,3 +28,27 @@ export function issueLicence(email: string, privateKeyB64: string, id = "", issu
   const priv = createPrivateKey({ key: Buffer.from(privateKeyB64, "base64"), format: "der", type: "pkcs8" });
   return `ZA1.${payload}.${b64u(sign(null, Buffer.from(payload), priv))}`;
 }
+
+/** The parts of a Stripe checkout session (with line items and products expanded) that decide whether a key is due. */
+export interface PaidSession {
+  livemode?: boolean; payment_status?: string; created?: number; customer_details?: { email?: string | null } | null;
+  line_items?: { data?: { price?: { product?: string | { id?: string; name?: string } | null } | null }[] };
+}
+export type LicenceDue = { due: true; email: string } | { due: false; reason: "other_product" | "unpaid" | "test" };
+
+/**
+ * A key is made only for a finished, live payment for Zen Articles. Keys never expire, so a test-card payment or a purchase
+ * of something else sold from the same Stripe account must not produce one. With no product ID set, the name decides.
+ */
+export function licenceDue(s: PaidSession, productId = ""): LicenceDue {
+  const ours = (s.line_items?.data ?? []).some(({ price }) => {
+    const p = price?.product;
+    if (!p) return false;
+    const { id, name } = typeof p === "string" ? { id: p, name: "" } : p;
+    return productId ? id === productId : /^zen articles\b/i.test(name ?? "");
+  });
+  if (!ours) return { due: false, reason: "other_product" };
+  const email = s.customer_details?.email;
+  if (s.payment_status !== "paid" || !email) return { due: false, reason: "unpaid" };
+  return s.livemode === true ? { due: true, email } : { due: false, reason: "test" };
+}

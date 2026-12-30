@@ -31,7 +31,7 @@ export async function logout() { await endSession(); redirect("/admin/login"); }
 export async function saveProfile(fd: FormData) {
   await requireAdmin();
   const url = s(fd, "url").replace(/\/$/, "");
-  if (url && !/^https:\/\/[^\s/]+\.[^\s/]+/.test(url)) back("/admin/setup", { err: "Site address must start with https:// (for example https://example.com)." });
+  if (url && !/^https:\/\/[^\s/]+\.[^\s/]+/.test(url)) back("/admin/setup", { err: "Your main website must start with https:// (for example https://example.com)." });
   const ctaUrl = s(fd, "ctaUrl");
   if (ctaUrl && !/^(https:\/\/\S+|tel:\+?[\d\s().-]{7,}|mailto:\S+@\S+|\/\S*)$/.test(ctaUrl)) back("/admin/setup", { err: "The button link must start with https://, tel:, mailto: or /" });
   await setSetting("profile", {
@@ -190,7 +190,9 @@ export async function statusAction(fd: FormData) {
   const id = s(fd, "id"), to = s(fd, "to") as "draft" | "archived";
   const r = await setStatus(id, to);
   if (r.error) back(`/admin/articles/${id}`, { err: r.error });
-  back(`/admin/articles/${id}`, { ok: to === "draft" ? "Moved back to draft. You can edit it now." : "Archived. It no longer shows on the site." });
+  const done = to === "draft" ? "Moved back to draft." : "Archived.";
+  if (r.stillLive) back(`/admin/articles/${id}`, { err: `${done} But it is still live on ${r.stillLive.join("; ")}. Remove it there by hand.` });
+  back(`/admin/articles/${id}`, { ok: `${done} ${to === "draft" ? "You can edit it now. It stays offline until you publish it again." : "It's offline everywhere it was published."}` });
 }
 
 export type KeyState = { key?: string; error?: string } | undefined;

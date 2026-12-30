@@ -28,10 +28,13 @@ export default async function Setup({ searchParams }: { searchParams: Promise<Re
 
       <section className="card" aria-labelledby="site-h">
         <h2 id="site-h">1. Your site</h2>
+        {process.env.SITE_URL
+          ? <p className="small soft">This app lives at <code>{p.appUrl}</code> (<code>SITE_URL</code> in your host&apos;s settings). Guide links, the sitemap and approval emails use that address.</p>
+          : <p className="note warn">Set <code>SITE_URL</code> in your host&apos;s environment settings to the address of this app, for example https://guides.example-roofing.com, then redeploy. Until then guide links use {p.appUrl ? <code>{p.appUrl}</code> : "no address"}, which may be wrong.</p>}
         <form action={saveProfile}>
           <div className="grid2">
             <div className="field"><label htmlFor="name">Business or site name</label><input id="name" name="name" defaultValue={p.name} placeholder="Example Roofing Co" /></div>
-            <div className="field"><label htmlFor="url">Site address</label><input id="url" name="url" type="url" defaultValue={p.url} placeholder="https://example-roofing.com" /></div>
+            <div className="field"><label htmlFor="url">Your main website</label><input id="url" name="url" type="url" defaultValue={p.url} placeholder="https://example-roofing.com" /></div>
             <div className="field"><label htmlFor="niche">What you do (niche)</label><input id="niche" name="niche" defaultValue={p.niche} placeholder="roof repair and replacement" /></div>
             <div className="field"><label htmlFor="location">Location (blank for national)</label><input id="location" name="location" defaultValue={p.location} placeholder="Dallas–Fort Worth, TX" /></div>
           </div>

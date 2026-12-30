@@ -1,13 +1,13 @@
 import type { Review } from "@/engine/factcheck";
 import type { AxisReport } from "@/engine/axis";
 
-const KIND: Record<string, string> = { amount: "💲 Price", date: "📅 Date", phone: "📞 Phone", link: "🔗 Link", guide: "📄 Guide link" };
+const KIND: Record<string, string> = { amount: "💲 Price", percent: "％ Percentage", date: "📅 Date", phone: "📞 Phone", claim: "🏷️ Claim", link: "🔗 Link", guide: "📄 Guide link" };
 
 export function ReviewReport({ r }: { r: Review }) {
   const when = new Date(r.ranAt).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" });
   return (
     <div className={`note ${r.passed ? "ok" : "warn"}`}>
-      <p style={{ fontWeight: 700 }}>{r.passed ? "✓ Proofread and every fact cross-checked" : "Automatic check: things to confirm"} <span className="small" style={{ fontWeight: 400 }}>· {r.source} · {when}{r.topic ? ` · “${r.topic}”` : ""}</span></p>
+      <p style={{ fontWeight: 700 }}>{r.passed ? "✓ Proofread, and every figure and link we can check matches your facts" : "Automatic check: things to confirm"} <span className="small" style={{ fontWeight: 400 }}>· {r.source} · {when}{r.topic ? ` · “${r.topic}”` : ""}</span></p>
       <p className="small">Proofread: {r.proofread.ok ? `${r.proofread.changes.length} fixes${r.proofread.removed.length ? `, ${r.proofread.removed.length} unsupported claims removed` : ""}` : `not done: ${r.proofread.error ?? "no answer"}`}</p>
       {r.humanizer && <p className="small">Humanizer: {r.humanizer.fixes.length ? `fixed (${r.humanizer.fixes.join("; ")})` : "no fixes needed"}{r.humanizer.tells.length > 0 && <> · reword: {r.humanizer.tells.join("; ")}</>}</p>}
       {r.corrections && r.corrections.length > 0 && <details><summary className="small">Fixed automatically after the cross-check ({r.corrections.length})</summary><ul className="small">{r.corrections.map((c, i) => <li key={i}>{c}</li>)}</ul></details>}

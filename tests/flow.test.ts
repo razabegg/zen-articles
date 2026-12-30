@@ -136,6 +136,50 @@ describe("Zen Articles", () => {
     expect(r.problems!.join(" ")).toMatch(/Google Axis \(high\).*I've read this guide/s);
   });
 
+  it("SITE_URL, not the main website, is used for the app's own links", async () => {
+    const { appAddress, getProfile } = await import("@/lib/settings");
+    process.env.SITE_URL = "https://guides.example-roofing.com/";
+    try {
+      expect(await getProfile()).toMatchObject({ url: "https://example-roofing.com", appUrl: "https://guides.example-roofing.com" });
+      const sitemap = (await import("@/app/sitemap")).default;
+      expect((await sitemap())[0].url).toBe("https://guides.example-roofing.com/guides");
+    } finally { delete process.env.SITE_URL; }
+    expect((await getProfile()).appUrl).toBe("https://example-roofing.com");
+    expect(appAddress("", { SITE_URL: "guides.x.com" })).toBe("https://guides.x.com");
+  });
+
+  it("taking a guide down also removes it from WordPress and GitHub, and says what is still live", async () => {
+    const { setStatus, getArticle, saveArticle } = await import("@/lib/articles");
+    const { setSetting } = await import("@/lib/settings");
+    await setSetting("targets", { site: true, wordpress: { on: true, url: "https://wp.example.com", user: "raza", status: "publish" }, github: { on: true, repo: "me/site", branch: "main", dir: "content" } });
+    process.env.WORDPRESS_APP_PASSWORD = "p w"; process.env.GITHUB_TOKEN = "t";
+    const id = (await saveArticle(null, { title: "A guide to take down", intro: "x", body_md: "y" })).id!;
+    const file = "https://github.com/me/site/blob/main/content/a-guide-to-take-down.md";
+    const live = JSON.stringify([{ target: "site", ok: true, url: "https://x/guides/a" }, { target: "wordpress", ok: true, id: "7", url: "https://wp.example.com/a" }, { target: "github", ok: true, url: file }]);
+    const publish = () => pool.query("UPDATE za_articles SET status='published', published_to=$2 WHERE id=$1", [id, live]);
+    const sent: string[] = []; let wpUp = false;
+    vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+      sent.push(`${init?.method ?? "GET"} ${url} ${init?.body ?? ""}`);
+      return url.includes("wp-json") ? new Response("{}", { status: wpUp ? 200 : 503 }) : new Response(JSON.stringify({ sha: "abc" }));
+    });
+    try {
+      await publish();
+      expect((await setStatus(id, "archived")).stillLive!.join()).toMatch(/^WordPress \(https:\/\/wp\.example\.com\/a\): WordPress 503/);
+      let a = (await getArticle(id))!;
+      expect(a.status).toBe("archived");
+      expect(a.last_error).toMatch(/Still live on WordPress/);
+      expect(a.published_to.map((p) => !!p.removed)).toEqual([true, false, true]);
+      expect(sent.find((s) => s.startsWith("DELETE"))).toContain('"sha":"abc"');
+      wpUp = true; sent.length = 0;
+      expect(await setStatus(id, "draft")).toEqual({});                                    // only what is left is retried
+      expect(sent).toEqual(['POST https://wp.example.com/wp-json/wp/v2/posts/7 {"status":"draft"}']);
+      a = (await getArticle(id))!;
+      expect(a.last_error).toBeNull();
+      expect((await setStatus(id, "published" as "draft")).error).toMatch(/draft or archived/);   // no way around the publishing checks
+      expect((await getArticle(id))!.status).toBe("draft");
+    } finally { vi.unstubAllGlobals(); delete process.env.WORDPRESS_APP_PASSWORD; delete process.env.GITHUB_TOKEN; await setSetting("targets", { site: true }); }
+  });
+
   it("agents: MCP and REST need an API key and use the same tools", async () => {
     const { createApiKey } = await import("@/lib/auth");
     const mcp = await import("@/app/api/mcp/route");

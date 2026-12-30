@@ -55,7 +55,9 @@ Every item below is compared with your facts:
 
 What the cross-check flags is **taken out, never replaced with a guess**:
 
-- a sentence with an unverified price, date or phone number is removed (a heading or title just loses the figure);
+- a sentence with an unverified price, percentage, date, phone number, or experience, warranty or customer-count claim is removed (a heading or title just loses the figure);
+- a sentence that gives one service's verified price to another service in your facts is removed;
+- the SEO title and meta description are checked the same way;
 - a link to an unapproved site keeps its words but loses the link;
 - unapproved source links are dropped;
 - an SEO title over 65 characters or a meta description over 160 is trimmed at a word.

@@ -38,7 +38,7 @@ Press **Deploy with Vercel** in the README. Vercel copies the code into your Git
 | `ADMIN_PASSWORD` | 8+ characters | Signs you in to `/admin` |
 | `CRON_SECRET` | 40 random characters | Lets Vercel's scheduler run the daily job; nobody else can |
 | `OPENROUTER_API_KEY` | `sk-or-…` | Your AI key from step 2 |
-| `SITE_URL` | `https://guides.yoursite.com` | Used for links, the sitemap and canonical URLs |
+| `SITE_URL` | `https://guides.yoursite.com` | The address of **this app**. Used for guide links, the sitemap, canonical URLs and approval emails |
 
 Then press **Deploy**. When it's done, open `https://your-app.vercel.app/admin`.
 
@@ -50,7 +50,7 @@ Then press **Deploy**. When it's done, open `https://your-app.vercel.app/admin`.
 
 <img src="images/setup.png" alt="Setup page with site details form" width="760">
 
-- **Name, address, niche, location**: who you are.
+- **Name, main website, niche, location**: who you are. The main website can differ from the address of this app, which is `SITE_URL`.
 - **Who the guides are for**: one sentence, e.g. *homeowners in Dallas–Fort Worth deciding whether to repair or replace a roof*.
 - **Voice notes** (optional): anything about tone.
 

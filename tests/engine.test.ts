@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { amounts, autoCorrect, crossCheck, dates, phones } from "@/engine/factcheck";
+import { amounts, autoCorrect, crossCheck, dates, percents, phones } from "@/engine/factcheck";
 import { humanizeArticle, humanizerTells } from "@/engine/humanizer";
 import { axisAudit, topicWords } from "@/engine/axis";
 import { classify, isRelevant, parseSuggestions, rankIdeas, seedQueries, topicKeywords } from "@/engine/topics";
@@ -32,6 +32,39 @@ describe("cross-check", () => {
   });
 });
 
+describe("cross-check: what used to slip through", () => {
+  const facts: Fact[] = [...FACTS, { kind: "fact", label: "Experience", value: "Family-owned since 2009, 10-year workmanship warranty, 1,200 customers", url: null }, { kind: "price", label: "Gutter cleaning", value: "from $129, 15% off in spring", url: null }];
+  const base = { title: "Roof inspections in Plano", seo_title: null as string | null, meta_description: null as string | null, intro: "", body_md: "", faqs: [], source_urls: [] as string[] };
+  const kinds = (body_md: string) => crossCheck({ ...base, body_md }, facts, PROFILE, new Set()).map((i) => i.kind);
+  it("reads the other ways people write figures", () => {
+    expect(amounts("9,500 dollars, USD 150, $150-300 and $1.5k to $2k").map((x) => x.value)).toEqual(["9500", "150", "150", "300", "1500", "2000"]);
+    expect(dates("12/31/2026, 15 March, 2026-06-30 and 24/7").map((x) => x.key)).toEqual(["12-31", "3-15", "6-30"]);
+    expect(percents("40% off, 12.5 percent").map((x) => x.value)).toEqual(["40", "12.5"]);
+    expect(phones("(214)5550182 or 2145550182").map((x) => x.digits)).toEqual(["2145550182", "2145550182"]);
+  });
+  it.each([["A new roof costs 9,500 dollars.", "amount"], ["Expect 40% off.", "percent"], ["Offer ends 12/31/2026.", "date"], ["We have 25 years of experience.", "claim"], ["Trusted since 1998.", "claim"], ["It has a 25-year warranty.", "claim"], ["Join 4,800 happy customers.", "claim"], ["Expect $150-300.", "amount"]])("flags %s", (text, kind) => { expect(kinds(text)).toEqual([kind]); });
+  it.each(["Family-owned since 2009.", "Our 10-year workmanship warranty covers it.", "More than 1,200 customers trust us.", "Gutter cleaning is $129.", "Save 15% in spring.", "Shingles last about 20 years and we answer 24/7.", "See [the rules](https://www.tdi.texas.gov/doc/9725550100?x=3%20a).", "An inspection before roof replacement is $150.", "It costs $150.", "Roof inspections cost $150."])("accepts %s", (text) => { expect(kinds(text)).toEqual([]); });
+  it("catches a verified price given to the wrong service, and removes only that sentence", () => {
+    const d = { ...base, intro: "An inspection is $150.", body_md: "A full roof replacement is $150. Roof inspection stays $150." };
+    const issues = crossCheck(d, facts, PROFILE, new Set());
+    expect(issues).toMatchObject([{ kind: "amount", sentence: "A full roof replacement is $150." }]);
+    expect(autoCorrect(d, issues).fixed).toMatchObject({ intro: "An inspection is $150.", body_md: "Roof inspection stays $150." });
+  });
+  it("copes with the line endings a browser form sends", () => {
+    const d = { ...base, body_md: "## Prices\r\n\r\nRoof inspection is $150.\r\nRepairs are $9,999. Ask us." };
+    expect(autoCorrect(d, crossCheck(d, facts, PROFILE, new Set())).fixed.body_md).toBe("## Prices\n\nRoof inspection is $150.\nAsk us.");
+  });
+  it("checks and corrects the SEO title and meta description", () => {
+    const d = { ...base, seo_title: "Roof Inspection Cost From $79", meta_description: "Roof inspections from just $79, call (214) 555-9999 today. What an inspection includes.", intro: "A roof inspection in Plano is $150 and takes about an hour. It tells you whether a repair can wait." };
+    const issues = crossCheck(d, facts, PROFILE, new Set());
+    expect(issues.map((i) => i.text)).toEqual(["$79", "(214) 555-9999"]);
+    const { fixed } = autoCorrect(d, issues);
+    expect(fixed.seo_title).toBe("Roof Inspection Cost");
+    expect(fixed.meta_description).toBe("What an inspection includes. A roof inspection in Plano is $150 and takes about an hour.");
+    expect(crossCheck(fixed, facts, PROFILE, new Set())).toEqual([]);
+  });
+});
+
 describe("self-correction", () => {
   it("removes what isn't verified and never adds anything", () => {
     const draft = {
@@ -44,9 +77,9 @@ describe("self-correction", () => {
     const issues = crossCheck(draft, FACTS, PROFILE, new Set());
     const { fixed, notes } = autoCorrect(draft, issues);
     expect(crossCheck(fixed, FACTS, PROFILE, new Set())).toEqual([]);
-    expect(fixed.title).toBe("Roof Repair for");
+    expect(fixed.title).toBe("Roof Repair");
     expect(fixed.intro).toBe("An inspection is $150.");
-    expect(fixed.body_md).toBe("## Repairs from\n\n- Check the attic for leaks.\n\nRead Angi and our old guide. See [TDI](https://www.tdi.texas.gov/consumer/storms/index.html).");
+    expect(fixed.body_md).toBe("## Repairs\n\n- Check the attic for leaks.\n\nRead Angi and our old guide. See [TDI](https://www.tdi.texas.gov/consumer/storms/index.html).");
     expect(fixed.faqs).toEqual([{ q: "Can I call?", a: "We answer fast." }]);
     expect(fixed.source_urls).toEqual(["https://www.tdi.texas.gov/consumer/storms/index.html"]);
     expect(fixed.seo_title!.length).toBeLessThanOrEqual(65);

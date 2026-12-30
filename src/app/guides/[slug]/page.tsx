@@ -19,7 +19,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const a = await load((await params).slug);
   if (!a) return { title: "Not found" };
   const p = await getProfile();
-  const url = p.url ? `${p.url}/guides/${a.slug}` : undefined;
+  const url = p.appUrl ? `${p.appUrl}/guides/${a.slug}` : undefined;
   return { title: a.seo_title || a.title, description: a.meta_description ?? undefined, alternates: { canonical: url },
     openGraph: { type: "article", title: a.seo_title || a.title, description: a.meta_description ?? undefined, url, siteName: p.name || undefined, publishedTime: a.published_at ?? undefined, modifiedTime: a.updated_at } };
 }
@@ -31,12 +31,12 @@ export default async function Guide({ params }: { params: Promise<{ slug: string
   const related = relatedGuides(a, all, 3);
   const landing = a.format === "landing";
   const { html, headings } = renderMarkdown(a.body_md);
-  const url = `${p.url}/guides/${a.slug}`;
+  const url = `${p.appUrl}/guides/${a.slug}`;
   const ld = [
     { "@context": "https://schema.org", "@type": "Article", headline: a.title, description: a.meta_description, datePublished: a.published_at, dateModified: a.updated_at, mainEntityOfPage: url,
       author: { "@type": "Organization", name: p.name || undefined, url: p.url || undefined }, publisher: { "@type": "Organization", name: p.name || undefined, url: p.url || undefined } },
     ...(a.faqs.length ? [{ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: a.faqs.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) }] : []),
-    { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: "Guides", item: `${p.url}/guides` }, { "@type": "ListItem", position: 2, name: a.title, item: url }] },
+    { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: "Guides", item: `${p.appUrl}/guides` }, { "@type": "ListItem", position: 2, name: a.title, item: url }] },
   ];
   const updated = new Date(a.updated_at).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
   return (

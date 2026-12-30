@@ -17,7 +17,8 @@ export interface Fact { kind: "service" | "area" | "price" | "phone" | "fact" | 
 /** Who the site is for and how it should sound. Set once in Admin → Setup. */
 export interface SiteProfile {
   name: string;                // business or site name
-  url: string;                 // https://example.com (no trailing slash)
+  url: string;                 // the main website, https://example.com (no trailing slash)
+  appUrl: string;              // where this app and its /guides pages live; worked out from SITE_URL, never typed in Setup
   niche: string;               // "roof repair", "family dentistry", "scholarship planning"
   audience: string;            // "homeowners in Dallas–Fort Worth"
   location: string;            // "Dallas, TX" or "" for national sites
@@ -30,7 +31,7 @@ export interface SiteProfile {
   ctaUrl: string;              // where it goes: https://…/contact, tel:+12145550182, mailto:…
 }
 
-export const EMPTY_PROFILE: SiteProfile = { name: "", url: "", niche: "", audience: "", location: "", voice: "", guidesPath: "/guides", allowedDomains: [], extraSeeds: [], keywords: [], ctaText: "", ctaUrl: "" };
+export const EMPTY_PROFILE: SiteProfile = { name: "", url: "", appUrl: "", niche: "", audience: "", location: "", voice: "", guidesPath: "/guides", allowedDomains: [], extraSeeds: [], keywords: [], ctaText: "", ctaUrl: "" };
 
 export const CATEGORIES: { key: string; label: string }[] = [
   { key: "cost", label: "Cost and pricing" },

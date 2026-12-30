@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import "./globals.css";
-import DisplayControls from "@/components/DisplayControls";
 
 export const metadata: Metadata = { title: { default: "Guides", template: "%s" } };
 
@@ -18,7 +17,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body>
         {children}
-        <DisplayControls />
       </body>
     </html>
   );

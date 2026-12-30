@@ -11,7 +11,7 @@ Best for new sites and rank-and-rent sites. Each guide gets:
 - a canonical URL, Open Graph tags and an entry in `/sitemap.xml`;
 - a mention in `/llms.txt` for AI assistants.
 
-To put the guides on your main domain, point a subdomain (`guides.yoursite.com`) at the Vercel project, or rewrite `/guides/*` from your main site to it.
+To put the guides on your main domain, point a subdomain (`guides.yoursite.com`) at the Vercel project, or rewrite `/guides/*` from your main site to it (then set `SITE_URL` to your main site's address, and open the admin at the app's own address).
 
 ## WordPress
 
@@ -47,6 +47,10 @@ Most roof problems start small…
 2. In **Setup**, tick **GitHub**, enter the repository (`you/your-site`), the branch and the folder (for example `content/guides` or `src/content/blog`).
 
 If your host deploys on every push (Vercel, Netlify, Cloudflare Pages), the guide goes live a minute later.
+
+## Taking a guide down
+
+**Back to draft** and **Archive** take a published guide offline everywhere it was sent: the built-in page disappears, the WordPress post becomes a draft, and the GitHub file is deleted. If one of them can't be reached, the article page says where the guide is still live so you can remove it by hand.
 
 ## Other platforms
 

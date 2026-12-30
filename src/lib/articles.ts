@@ -3,7 +3,7 @@ import { revalidatePath } from "next/cache";
 import { q, tx } from "./db";
 import { runAi } from "./ai";
 import { getFacts, getMode, getProfile, getTargets, setSetting, getSetting } from "./settings";
-import { publishEverywhere, type PublishResult } from "./publish";
+import { publishEverywhere, unpublishEverywhere, type PublishResult } from "./publish";
 import { buildDraftPrompt, buildProofreadPrompt, parseDraft, parseProofreadNotes } from "@/engine/prompt";
 import { autoCorrect, crossCheck, type Review } from "@/engine/factcheck";
 import { humanizeArticle, humanizerTells } from "@/engine/humanizer";
@@ -17,7 +17,7 @@ import { approvalHtml, approvalText, type ApprovalEmail, type Section } from "./
 
 export interface ArticleRow extends ArticleDraft {
   id: string; category: string; status: "draft" | "published" | "archived"; review: Review | null; confirmed: boolean;
-  published_at: string | null; published_to: (PublishResult & { id?: string })[]; source: string; last_error: string | null; created_at: string; updated_at: string;
+  published_at: string | null; published_to: PublishResult[]; source: string; last_error: string | null; created_at: string; updated_at: string;
 }
 
 const COLS = "id::text, slug, title, seo_title, meta_description, category, format, intro, body_md, faqs, source_urls, status, review, confirmed, published_at, published_to, source, last_error, created_at, updated_at";
@@ -155,21 +155,27 @@ export async function publishArticle(id: string, opts: { requireConfirmed?: bool
     await q("UPDATE za_articles SET last_error = $2 WHERE id = $1", [id, failed.map((f) => `${f.target}: ${f.error}`).join("; ")]);
     return { error: `Couldn't publish: ${failed.map((f) => `${f.target}: ${f.error}`).join("; ")}` };
   }
+  // Remember copies sent to a target that has since been turned off, so archiving can still take them down.
+  const kept = a.published_to.filter((p) => p.target !== "site" && !results.some((r) => r.target === p.target));
   await q("UPDATE za_articles SET status='published', published_at=$2, published_to=$3, last_error=$4, updated_at=now() WHERE id=$1",
-    [id, publishedAt, JSON.stringify(results), failed.length ? failed.map((f) => `${f.target}: ${f.error}`).join("; ") : null]);
+    [id, publishedAt, JSON.stringify([...results, ...kept]), failed.length ? failed.map((f) => `${f.target}: ${f.error}`).join("; ") : null]);
   refreshPages(a.slug);
-  if (targets.site) await pingIndexNow([`${profile.url}/guides/${a.slug}`, `${profile.url}/guides`], profile.url).catch(() => undefined);
+  if (targets.site) await pingIndexNow([`${profile.appUrl}/guides/${a.slug}`, `${profile.appUrl}/guides`], profile.appUrl).catch(() => undefined);
   await logEvent(id, "published", [opts.note, ...results.map((r) => `${r.target}: ${r.ok ? r.url ?? "ok" : r.error}`)].filter(Boolean).join(" · "));
   return { results };
 }
 
-export async function setStatus(id: string, status: "draft" | "archived"): Promise<{ error?: string }> {
+/** Move a guide back to draft or archive it. A published guide is taken down here, on WordPress and on GitHub. */
+export async function setStatus(id: string, status: "draft" | "archived"): Promise<{ error?: string; stillLive?: string[] }> {
+  if (status !== "draft" && status !== "archived") return { error: "Status must be draft or archived. Use publish to publish a guide." };
   const a = await getArticle(id);
   if (!a) return { error: "Article not found." };
-  await q("UPDATE za_articles SET status=$2, confirmed = CASE WHEN $2 = 'draft' THEN false ELSE confirmed END, updated_at=now() WHERE id=$1", [id, status]);
+  await q("UPDATE za_articles SET status=$2, confirmed = CASE WHEN $2 = 'draft' THEN false ELSE confirmed END, updated_at=now() WHERE id=$1", [a.id, status]);
   refreshPages(a.slug);
-  await logEvent(id, status === "draft" ? "moved back to draft" : "archived");
-  return {};
+  const { record, stillLive } = await unpublishEverywhere(a, await getTargets());
+  await q("UPDATE za_articles SET published_to=$2, last_error=$3 WHERE id=$1", [a.id, JSON.stringify(record), stillLive.length ? `Still live on ${stillLive.join("; ")}` : null]);
+  await logEvent(a.id, status === "draft" ? "moved back to draft" : "archived", stillLive.length ? `still live on ${stillLive.join("; ")}` : undefined);
+  return stillLive.length ? { stillLive } : {};
 }
 
 // ---------- Topics ----------
@@ -293,8 +299,8 @@ async function finishDaily(mode: string, id: string, topicQuery: string, rv: Rev
   }
   const a = await getArticle(id);
   const profile = await getProfile();
-  const review = `${profile.url}/admin/articles/${id}`;
-  const guideUrl = `${profile.url}/guides/${a?.slug}`;
+  const review = `${profile.appUrl}/admin/articles/${id}`;
+  const guideUrl = `${profile.appUrl}/guides/${a?.slug}`;
   const email: ApprovalEmail = {
     headline: published ? `Published: ${a?.title ?? topicQuery}` : `Ready for your approval: ${a?.title ?? topicQuery}`,
     href: published ? guideUrl : review,
@@ -306,7 +312,7 @@ async function finishDaily(mode: string, id: string, topicQuery: string, rv: Rev
       { tone: "info", title: "Search topic", items: [`"${topicQuery}"`] },
       { tone: "info", title: "Length", items: [`${a ? wordCount(`${a.intro} ${a.body_md}`).toLocaleString("en-US") : 0} words`] },
       { tone: rv.proofread.ok ? "ok" : "warn", title: "Proofread", items: [rv.proofread.ok ? `Done (${rv.proofread.changes.length} fixes)` : `Not done: ${rv.proofread.error}`] },
-      { tone: rv.issues.length ? "warn" : "ok", title: "Cross-check", items: rv.issues.length ? [`${rv.issues.length} item(s) to confirm`, ...rv.issues.slice(0, 8).map((i) => `${i.text}: ${i.detail}`)] : ["Every price, date, phone number and link matches your facts"] },
+      { tone: rv.issues.length ? "warn" : "ok", title: "Cross-check", items: rv.issues.length ? [`${rv.issues.length} item(s) to confirm`, ...rv.issues.slice(0, 8).map((i) => `${i.text}: ${i.detail}`)] : ["Every price, percentage, date, phone number and link we found matches your facts"] },
       { tone: "info", title: `Fixed automatically (${rv.corrections?.length ?? 0})`, items: (rv.corrections ?? []).slice(0, 8) },
       ...(rv.seo ? [{ tone: seoBlocking(rv.seo) ? "bad" : "ok", title: "Raza Begg SEO", items: [seoSummary(rv.seo)] } as Section] : []),
       ...(rv.axis ? [{ tone: rv.axis.blocking ? "bad" : rv.axis.findings.some((f) => f.level !== "low") ? "warn" : "ok", title: "Google Axis", items: [axisSummary(rv.axis), ...rv.axis.findings.filter((f) => f.level !== "low").slice(0, 6).map((f) => `[${f.level}] ${f.rule}: ${f.detail}`)] } as Section] : []),

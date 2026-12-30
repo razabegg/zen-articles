@@ -1,4 +1,5 @@
 import { login } from "../actions";
+import DisplayControls from "@/components/DisplayControls";
 import { Notice } from "@/components/Notice";
 
 export const metadata = { title: "Sign in · Zen Articles", robots: { index: false } };
@@ -6,6 +7,7 @@ export const metadata = { title: "Sign in · Zen Articles", robots: { index: fal
 export default async function Login({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
   return (
+    <>
     <main className="wrap narrow" style={{ maxWidth: 440, paddingTop: 80 }}>
       <div className="card">
         <h1>Zen Articles</h1>
@@ -17,5 +19,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<Re
         </form>
       </div>
     </main>
+    <DisplayControls floating />
+    </>
   );
 }

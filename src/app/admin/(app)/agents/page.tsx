@@ -7,7 +7,7 @@ import { TOOLS } from "@/lib/agent-tools";
 
 export default async function Agents() {
   const [keys, p, h] = await Promise.all([getSetting<ApiKeyRow[]>("api_keys", []), getProfile(), headers()]);
-  const base = (p.url || process.env.SITE_URL || `https://${h.get("host")}`).replace(/\/$/, "");
+  const base = p.appUrl || `https://${h.get("host")}`;
   const mcp = `${base}/api/mcp`;
   const desktop = JSON.stringify({ mcpServers: { "zen-articles": { command: "npx", args: ["-y", "mcp-remote", mcp, "--header", "Authorization: Bearer ${ZEN_KEY}"], env: { ZEN_KEY: "za_your_key_here" } } } }, null, 2);
   return (
