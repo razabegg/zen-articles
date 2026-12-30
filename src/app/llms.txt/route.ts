@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 /** Plain-text map for AI assistants and agents. */
 export async function GET(req: Request) {
   const p = await getProfile().catch(() => null);
-  const base = (p?.url || process.env.SITE_URL || new URL(req.url).origin).replace(/\/$/, "");
+  const base = p?.appUrl || new URL(req.url).origin;
   const text = `# ${p?.name || "Zen Articles site"}
 > ${p?.niche ? `Guides about ${p.niche}${p.location ? ` in ${p.location}` : ""}.` : "Guides written from verified facts."}
 

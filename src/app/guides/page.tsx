@@ -7,7 +7,7 @@ export const revalidate = 300;
 
 export async function generateMetadata(): Promise<Metadata> {
   const p = await getProfile().catch(() => null);
-  return { title: `Guides${p?.name ? ` · ${p.name}` : ""}`, description: p?.niche ? `Practical guides about ${p.niche}${p.location ? ` in ${p.location}` : ""}.` : "Practical guides.", alternates: { canonical: p?.url ? `${p.url}/guides` : undefined } };
+  return { title: `Guides${p?.name ? ` · ${p.name}` : ""}`, description: p?.niche ? `Practical guides about ${p.niche}${p.location ? ` in ${p.location}` : ""}.` : "Practical guides.", alternates: { canonical: p?.appUrl ? `${p.appUrl}/guides` : undefined } };
 }
 
 export default async function Guides() {

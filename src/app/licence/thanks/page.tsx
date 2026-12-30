@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { issueLicence } from "@/lib/licence-core";
+import { issueLicence, licenceDue, type PaidSession } from "@/lib/licence-core";
 
 export const metadata: Metadata = { title: "Your Zen Articles licence", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -7,17 +7,23 @@ export const dynamic = "force-dynamic";
 /**
  * Seller only. Stripe's payment link sends buyers here with ?session_id={CHECKOUT_SESSION_ID}. When this deployment has
  * STRIPE_SECRET_KEY and LICENCE_PRIVATE_KEY, it confirms the payment with Stripe and shows the buyer their key.
+ * Only a live payment for the Zen Articles product gets a key (STRIPE_PRODUCT_ID, or a product named "Zen Articles…").
  * On every other copy of Zen Articles those settings are absent and this page does nothing.
  */
 async function keyFor(sessionId: string): Promise<{ key?: string; email?: string; error?: string }> {
   const sk = process.env.STRIPE_SECRET_KEY, priv = process.env.LICENCE_PRIVATE_KEY;
   if (!sk || !priv) return { error: "Licences aren't sold from this copy of Zen Articles." };
   if (!/^cs_(test|live)_[A-Za-z0-9]+$/.test(sessionId)) return { error: "This link is incomplete. Use the link from your Stripe receipt, or reply to the receipt email." };
-  const r = await fetch(`https://api.stripe.com/v1/checkout/sessions/${sessionId}`, { headers: { Authorization: `Bearer ${sk}` }, cache: "no-store" });
+  const r = await fetch(`https://api.stripe.com/v1/checkout/sessions/${sessionId}?expand[]=line_items.data.price.product`, { headers: { Authorization: `Bearer ${sk}` }, cache: "no-store" });
   if (!r.ok) return { error: "We couldn't find that purchase. Reply to your Stripe receipt and we'll send your key." };
-  const s = await r.json() as { payment_status?: string; created?: number; customer_details?: { email?: string } };
-  const email = s.customer_details?.email;
-  if (s.payment_status !== "paid" || !email) return { error: "That payment isn't complete yet. Refresh this page in a minute." };
+  const s = await r.json() as PaidSession;
+  const due = licenceDue(s, process.env.STRIPE_PRODUCT_ID?.trim());
+  if (!due.due) return { error: {
+    other_product: "That purchase wasn't for Zen Articles, so there's no licence key for it. If that's wrong, reply to your Stripe receipt.",
+    unpaid: "That payment isn't complete yet. Refresh this page in a minute.",
+    test: "Test payment received. Checkout works, but licence keys are only made for live payments.",
+  }[due.reason] };
+  const { email } = due;
   return { key: issueLicence(email, priv, sessionId, new Date((s.created ?? Date.now() / 1000) * 1000)), email };
 }
 

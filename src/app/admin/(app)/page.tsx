@@ -30,7 +30,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       )}
       <section className="card" aria-labelledby="auto-h">
         <h2 id="auto-h">Daily autopilot</h2>
-        <p className="soft">Every morning it picks the top search topic, writes a ~1,200-word guide from your verified facts, proofreads it, cross-checks every price, date, phone number and link, fixes what it can by removing anything unverified, and runs the Google Axis spam check.</p>
+        <p className="soft">Every morning it picks the top search topic, writes a ~1,200-word guide from your verified facts, proofreads it, cross-checks prices, percentages, dates, phone numbers, experience and warranty claims, and links, fixes what it can by removing anything unverified, and runs the Google Axis spam check.</p>
         <form action={setMode} className="row">
           <label htmlFor="mode" className="sr-only" style={{ margin: 0 }}>Mode</label>
           <select id="mode" name="mode" defaultValue={mode} style={{ maxWidth: 340 }}>

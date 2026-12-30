@@ -10,10 +10,19 @@ export async function setSetting(key: string, value: unknown): Promise<void> {
   await q("INSERT INTO za_settings(key, value) VALUES ($1, $2) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()", [key, JSON.stringify(value)]);
 }
 
+/**
+ * The address of this app, used for its own links: guide pages, canonical URLs, sitemap, approval emails and the agent API.
+ * SITE_URL decides. The main website from Setup is only a fallback for older copies that never set SITE_URL.
+ */
+export function appAddress(mainSite = "", env: Record<string, string | undefined> = process.env): string {
+  const a = (env.SITE_URL || mainSite || env.VERCEL_PROJECT_PRODUCTION_URL || "").trim().replace(/\/+$/, "");
+  return a && !/^https?:\/\//i.test(a) ? `https://${a}` : a;
+}
+
 export async function getProfile(): Promise<SiteProfile> {
   const p = await getSetting<Partial<SiteProfile>>("profile", {});
   const url = (p.url || process.env.SITE_URL || "").replace(/\/$/, "");
-  return { ...EMPTY_PROFILE, ...p, url };
+  return { ...EMPTY_PROFILE, ...p, url, appUrl: appAddress(p.url) };
 }
 
 export async function getFacts(): Promise<(Fact & { id: string })[]> {

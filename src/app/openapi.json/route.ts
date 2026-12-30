@@ -1,11 +1,12 @@
 import { NextResponse } from "next/server";
 import { TOOLS } from "@/lib/agent-tools";
+import { appAddress } from "@/lib/settings";
 
 export const dynamic = "force-dynamic";
 
 /** OpenAPI 3.1 description of the REST API, for GPT Actions, Grok, LangChain, n8n and other tools. */
 export function GET(req: Request) {
-  const base = (process.env.SITE_URL || new URL(req.url).origin).replace(/\/$/, "");
+  const base = appAddress() || new URL(req.url).origin;
   const paths = Object.fromEntries(TOOLS.map((t) => [`/api/v1/${t.name}`, { post: {
     operationId: t.name, summary: t.description.split(". ")[0], description: t.description,
     requestBody: { required: false, content: { "application/json": { schema: t.input } } },

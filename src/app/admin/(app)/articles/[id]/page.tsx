@@ -39,13 +39,13 @@ export default async function EditArticle({ params, searchParams }: { params: Pr
           {a.status !== "draft" && <form action={statusAction}><input type="hidden" name="id" value={a.id} /><input type="hidden" name="to" value="draft" /><button className="btn secondary">Back to draft (edit)</button></form>}
           {a.status !== "archived" && <form action={statusAction}><input type="hidden" name="id" value={a.id} /><input type="hidden" name="to" value="archived" /><button className="btn danger">Archive</button></form>}
         </div>
-        {a.published_to.length > 0 && <ul className="small" style={{ marginTop: 12 }}>{a.published_to.map((p, i) => <li key={i}>{p.target}: {p.ok ? (p.url ? <a href={p.url} target="_blank" rel="noopener">{p.url}</a> : "ok") : <span style={{ color: "var(--bad)" }}>{p.error}</span>}</li>)}</ul>}
+        {a.published_to.length > 0 && <ul className="small" style={{ marginTop: 12 }}>{a.published_to.map((p, i) => <li key={i}>{p.target}: {p.removed ? <span className="muted">taken down</span> : p.ok ? (p.url ? <a href={p.url} target="_blank" rel="noopener">{p.url}</a> : "ok") : <span style={{ color: "var(--bad)" }}>{p.error}</span>}</li>)}</ul>}
       </section>
 
-      {a.status === "published" && <ShareKit kit={shareKit(a, profile, `${profile.url}/guides/${a.slug}`)} />}
+      {a.status === "published" && <ShareKit kit={shareKit(a, profile, `${profile.appUrl}/guides/${a.slug}`)} />}
 
       <section className="card" aria-label="Content">
-        {!editable && <p className="note warn">Published and archived guides are locked. Press &quot;Back to draft&quot; to edit.</p>}
+        {!editable && <p className="note warn">Published and archived guides are locked. Press &quot;Back to draft&quot; to edit; a published guide goes offline until you publish it again.</p>}
         <form action={saveArticleAction}>
           <input type="hidden" name="id" value={a.id} />
           <fieldset disabled={!editable} style={{ border: 0, padding: 0, margin: 0 }}>

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { requireAdmin } from "@/lib/auth";
 import { currentLicence } from "@/lib/licence";
 import { BUY_URL } from "@/lib/licence-core";
+import DisplayControls from "@/components/DisplayControls";
 import { logout } from "../actions";
 
 export const metadata = { title: "Zen Articles", robots: { index: false } };
@@ -21,7 +22,10 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         <Link href="/admin/setup">Setup</Link>
         <Link href="/admin/agents">AI agents</Link>
         <Link href="/guides" target="_blank">View guides ↗</Link>
-        <form action={logout} style={{ marginLeft: "auto" }}><button className="btn secondary" style={{ minHeight: 36 }}>Sign out</button></form>
+        <div className="nav-end">
+          <DisplayControls />
+          <form action={logout}><button className="btn secondary display-toggle">Sign out</button></form>
+        </div>
       </nav>
       <main className="wrap">{children}</main>
     </>

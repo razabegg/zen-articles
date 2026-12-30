@@ -2,14 +2,15 @@
 import { useEffect, useState } from "react";
 
 /* Per-visitor display settings. Saved in this browser only (localStorage), applied before first paint
-   by the script in app/layout.tsx. If storage is blocked, the page still works with the defaults. */
+   by the script in app/layout.tsx. "floating" (public pages) sits top-right on wide screens and at the end of the page
+   on phones, so it never covers text or the call-to-action bar; in the admin it is part of the header. If storage is blocked, the page still works with the defaults. */
 type Theme = "system" | "light" | "dark";
 type Text = "standard" | "large" | "xlarge";
 
 const read = (key: string) => { try { return localStorage.getItem(key); } catch { return null; } };
 const write = (key: string, value: string) => { try { localStorage.setItem(key, value); } catch { /* storage blocked */ } };
 
-export default function DisplayControls() {
+export default function DisplayControls({ floating = false }: { floating?: boolean }) {
   const [open, setOpen] = useState(false);
   const [theme, setTheme] = useState<Theme>("system");
   const [text, setText] = useState<Text>("standard");
@@ -44,7 +45,7 @@ export default function DisplayControls() {
   const flipTheme = () => pickTheme(isDark() ? "light" : "dark");
 
   return (
-    <div className="display-ctl">
+    <div className={`display-ctl${floating ? " floating" : ""}`}>
       <button type="button" className="btn secondary display-toggle" aria-expanded={open} aria-controls="display-panel" onClick={() => setOpen(!open)}>
         Display
       </button>

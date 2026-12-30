@@ -22,10 +22,16 @@
 :root[data-text="xlarge"] { --text-scale: 1.25; }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; font-size: calc(100% * var(--text-scale)); }
-/* Display control (theme and text size), fixed bottom-left on every page */
-.display-ctl { position: fixed; right: 14px; top: 14px; z-index: 30; display: flex; gap: 8px; align-items: flex-start; flex-wrap: wrap; justify-content: flex-end; }
-@media (min-width: 720px) { nav.admin { padding-right: 330px; } }
-@media (max-width: 719px) { .display-ctl { top: auto; bottom: 14px; right: 14px; } }
+/* Display control (theme and text size): in the admin header, or top-right on public pages.
+   On phones the public one sits at the end of the page, clear of the text and the call-to-action bar. */
+.display-ctl { position: relative; z-index: 30; display: flex; gap: 8px; align-items: flex-start; }
+.nav-end { margin-left: auto; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: flex-end; }
+.display-ctl.floating { justify-content: center; padding: 0 18px 24px; }
+.display-ctl.floating .display-panel { top: auto; bottom: 72px; right: 50%; transform: translateX(50%); }
+@media (min-width: 1080px) {
+  .display-ctl.floating { position: absolute; right: 14px; top: 14px; padding: 0; }
+  .display-ctl.floating .display-panel { top: 48px; bottom: auto; right: 0; transform: none; }
+}
 .display-toggle { min-height: 40px; padding: 0 14px; font-size: .95rem; box-shadow: var(--shadow); }
 .display-panel { position: absolute; right: 0; top: 48px; order: 3; width: min(300px, calc(100vw - 28px)); margin: 0; padding: 16px; }
 .display-group { margin-bottom: 12px; }
@@ -86,7 +92,7 @@ pre.key { white-space: pre-wrap; word-break: break-all; background: var(--bg); b
 .sticky-cta { display: none; }
 @media (max-width: 720px) {
   .sticky-cta { display: block; position: fixed; left: 0; right: 0; bottom: 0; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: var(--card); border-top: 1px solid var(--line); z-index: 10; }
-  body:has(.sticky-cta) main { padding-bottom: 96px; }
+  body:has(.sticky-cta) { padding-bottom: 88px; }
 }
 .answer { border-left: 4px solid var(--brand); background: var(--card); padding: 12px 16px; border-radius: 0 14px 14px 0; }
 :focus-visible { outline: 3px solid var(--brand); outline-offset: 3px; border-radius: 8px; }

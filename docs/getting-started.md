@@ -46,7 +46,7 @@ Zen Articles is free to try. A lifetime licence costs **$1 once** and covers eve
 | `ADMIN_PASSWORD` | A password of at least 8 characters. Save it in a password manager. |
 | `CRON_SECRET` | 40 random characters (Vercel can generate this for you) |
 | `OPENROUTER_API_KEY` | Your key from OpenRouter |
-| `SITE_URL` | Your domain, for example `https://guides.yoursite.com` (you can set this now or after step 4) |
+| `SITE_URL` | The address of this app, not your main website, for example `https://guides.yoursite.com` (you can set this now or after step 4) |
 
 3. Press **Deploy** and wait for it to finish.
 
@@ -80,7 +80,7 @@ This makes the guides appear on your domain, so they help that site rank.
 
 Work through the numbered sections on the Setup page:
 
-1. **Your site:** your business name, address, the area you serve and who the guides are for.
+1. **Your site:** your business name, your main website, the area you serve and who the guides are for.
 2. **Verified facts:** add the services, towns, prices, phone numbers and warranties that you can confirm are true. Guides can only state facts that are here.
 3. **Where to publish:** choose one.
    - **This app's guide pages** (simplest): articles appear at `/guides` on your domain.
@@ -125,6 +125,7 @@ Submit your site's sitemap in Google Search Console at `https://guides.yoursite.
 | Admin password is "not accepted" | Check `ADMIN_PASSWORD` is saved in Vercel and that you redeployed after adding it. |
 | Domain says "DNS Change Recommended" or "Invalid configuration" | Check the CNAME name is `guides` and the target matches Vercel exactly. Turn the Cloudflare proxy off. Wait a few minutes, then refresh. |
 | Still shows "Unlicensed copy" after pasting the key | Make sure the whole key was pasted, starting with `ZA1.`, with nothing added or removed. |
+| "Zen Articles was updated" after pressing a button | You redeployed while the page was open. Reload the page and enter the change again. |
 | Environment variable changes don't take effect | Changes only apply after a **redeploy**. Go to **Deployments** and redeploy. |
 
 Every change to a Vercel environment variable needs a redeploy before it works.

@@ -4,7 +4,7 @@
 
 **Daily SEO pages written from *your* verified facts: landing pages for buyers, guides for researchers. Drafted, proofread, cross-checked, self-corrected and published to your site.**
 
-Every price, date, phone number and link is checked in code against what you've confirmed is true.
+Prices, percentages, dates, phone numbers, experience and warranty claims, and links are checked in code against what you've confirmed is true.
 Anything it can't verify is taken out before it goes live. Your AI key, your site, one-time licence.
 
 [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Frazabegg%2Fzen-articles&env=DATABASE_URL,ADMIN_PASSWORD,CRON_SECRET,OPENROUTER_API_KEY,SITE_URL&envDescription=Postgres%20URL%2C%20an%20admin%20password%2C%20a%20random%20cron%20secret%2C%20your%20AI%20key%20and%20your%20site%20address&envLink=https%3A%2F%2Fgithub.com%2Frazabegg%2Fzen-articles%2Fblob%2Fmain%2Fdocs%2Fdeploy.md&project-name=zen-articles)
@@ -129,7 +129,7 @@ Next.js 15 · React 19 · TypeScript · PostgreSQL · no other runtime dependenc
 
 ## Honest limits
 
-- It checks **prices, dates, phone numbers and links** against your facts. It can't check every general statement, so the AI proofread and your review still matter. Read a few guides before turning on auto-publish.
+- It checks **prices, percentages, dates, phone numbers, links, and numbered claims about experience, warranties and customers** against your facts, in the page and in its SEO title and description. It catches a verified price used for the wrong service only when both are named in your facts. It can't check every general statement, so the AI proofread and your review still matter. Read a few guides before turning on auto-publish.
 - Google Axis encodes Google's published spam and helpful-content guidance as rules. It lowers risk; nobody can promise rankings.
 - Topic ideas come from Google's public search suggestions, which show what people type, not search volumes.
 - Guides are only as good as your facts. Add real prices, areas and sources.

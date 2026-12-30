@@ -10,13 +10,13 @@ The lifetime licence, plus your AI usage. With free OpenRouter models it can be 
 A fast, mid-size model. Very large "thinking" models are slower and cost more without much benefit for 1,200-word guides. If drafts time out, pick a faster model or raise the time limit on Vercel Pro.
 
 **Can it make things up?**
-The AI can, which is why every price, date, phone number and link is cross-checked in code against your facts, and anything unverified is removed before publishing. General statements can't be checked by code, so the AI proofread and your own review still matter. Start in *I approve* mode.
+The AI can, which is why prices, percentages, dates, phone numbers, experience and warranty claims, and links are cross-checked in code against your facts, and anything unverified is removed before publishing. General statements can't be checked by code, so the AI proofread and your own review still matter. Start in *I approve* mode.
 
 **Will Google penalize AI content?**
 Google's guidance targets unhelpful, scaled or deceptive content, however it's made. Zen Articles writes from your real facts, limits the pace, and blocks duplicates and copied text with the Google Axis rules. That lowers risk; nobody can promise rankings.
 
 **Can I edit guides?**
-Yes. Drafts are fully editable. Published guides go back to draft with one button.
+Yes. Drafts are fully editable. Published guides go back to draft with one button, which also takes them offline (on WordPress and GitHub too) until you publish again.
 
 **Can I write guides myself and just use the checks?**
 Yes. **Write → Paste a draft**, then **Proofread & check**.
