@@ -95,6 +95,10 @@ async function fromGitHub(r: PublishResult, t: PublishTargets["github"], title: 
   return res.ok ? null : `GitHub ${res.status}: ${(await res.text()).slice(0, 200)}`;
 }
 
+/** Where a guide is live. The app's own link is worked out fresh, so one saved under an old or wrong SITE_URL is corrected. */
+export const liveLinks = (a: Pick<ArticleRow, "slug" | "published_to">, appUrl: string): PublishResult[] =>
+  a.published_to.map((r) => (r.target === "site" && r.ok ? { ...r, url: `${appUrl}/guides/${a.slug}` } : r));
+
 /**
  * Take a guide down everywhere it was sent: the WordPress post becomes a draft (publishing again updates the same post) and
  * the GitHub file is deleted. Returns the updated publishing record and, in plain words, anything still live.

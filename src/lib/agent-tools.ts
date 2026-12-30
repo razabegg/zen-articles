@@ -3,6 +3,7 @@ import { q } from "./db";
 import { aiChain } from "./ai";
 import { getFacts, getMode, getProfile, getTargets, setSetting, type AutopilotMode } from "./settings";
 import { seoFor, getArticle, listArticles, proofreadArticle, publishArticle, refreshTopics, saveArticle, setStatus, topicIdeas, writeFromTopic } from "./articles";
+import { liveLinks } from "./publish";
 import { parseDraft } from "@/engine/prompt";
 import { CATEGORIES, wordCount, type Faq } from "@/engine/types";
 import { shareKit } from "@/engine/rbseo";
@@ -21,8 +22,8 @@ const KINDS = ["service", "area", "price", "phone", "fact", "source"];
 function summary(a: NonNullable<Awaited<ReturnType<typeof getArticle>>>) {
   return { id: a.id, slug: a.slug, title: a.title, status: a.status, words: wordCount(`${a.intro} ${a.body_md}`), checks_passed: a.review?.passed ?? null, published_at: a.published_at, updated_at: a.updated_at };
 }
-function full(a: NonNullable<Awaited<ReturnType<typeof getArticle>>>) {
-  return { ...summary(a), format: a.format ?? "guide", seo_title: a.seo_title, meta_description: a.meta_description, category: a.category, intro: a.intro, body_md: a.body_md, faqs: a.faqs, source_urls: a.source_urls, review: a.review, published_to: a.published_to };
+function full(a: NonNullable<Awaited<ReturnType<typeof getArticle>>>, appUrl: string) {
+  return { ...summary(a), format: a.format ?? "guide", seo_title: a.seo_title, meta_description: a.meta_description, category: a.category, intro: a.intro, body_md: a.body_md, faqs: a.faqs, source_urls: a.source_urls, review: a.review, published_to: liveLinks(a, appUrl) };
 }
 
 export const TOOLS: AgentTool[] = [
@@ -72,7 +73,7 @@ export const TOOLS: AgentTool[] = [
   { name: "list_articles", description: "Guides on the site (drafts and published unless a status is given).", input: obj({ status: { type: "string", enum: ["draft", "published", "archived"] } }),
     run: async (a) => ({ articles: (await listArticles(str(a.status) || undefined)).map(summary) }) },
   { name: "get_article", description: "One guide in full, with its latest check report.", input: obj({ id: { type: "string", description: "Article id or slug" } }, ["id"]),
-    run: async (a) => { const x = await getArticle(str(a.id, 100)); if (!x) throw new Error("Article not found."); return full(x); } },
+    run: async (a) => { const x = await getArticle(str(a.id, 100)); if (!x) throw new Error("Article not found."); return full(x, (await getProfile()).appUrl); } },
   { name: "update_article", description: "Edit a draft. Only the fields you pass change. Call check_article afterwards.",
     input: obj({ id: { type: "string" }, title: { type: "string" }, slug: { type: "string" }, seo_title: { type: "string" }, meta_description: { type: "string" }, category: { type: "string" }, format: { type: "string", enum: ["landing", "guide"] }, intro: { type: "string" }, body_md: { type: "string" },
       faqs: { type: "array", items: obj({ q: { type: "string" }, a: { type: "string" } }, ["q", "a"]) }, source_urls: { type: "array", items: { type: "string" } } }, ["id"]),
