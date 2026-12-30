@@ -146,6 +146,13 @@ describe("Zen Articles", () => {
     } finally { delete process.env.SITE_URL; }
     expect((await getProfile()).appUrl).toBe("https://example-roofing.com");
     expect(appAddress("", { SITE_URL: "guides.x.com" })).toBe("https://guides.x.com");
+    expect(appAddress("https://x.com", { VERCEL_PROJECT_PRODUCTION_URL: "guides.x.com" })).toBe("https://guides.x.com");
+  });
+
+  it("a guide published before SITE_URL was right shows the right link, with nothing to redo", async () => {
+    const { liveLinks } = await import("@/lib/publish");
+    const wp = { target: "wordpress" as const, ok: true, url: "https://wp.example.com/a" };
+    expect(liveLinks({ slug: "a", published_to: [{ target: "site", ok: true, url: "https://x.com/guides/a" }, wp] }, "https://guides.x.com")).toEqual([{ target: "site", ok: true, url: "https://guides.x.com/guides/a" }, wp]);
   });
 
   it("taking a guide down also removes it from WordPress and GitHub, and says what is still live", async () => {

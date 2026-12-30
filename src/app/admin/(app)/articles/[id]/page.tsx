@@ -7,6 +7,7 @@ import { AxisCard, ReviewReport, SeoCard } from "@/components/ReviewReport";
 import { ShareKit } from "@/components/ShareKit";
 import { shareKit } from "@/engine/rbseo";
 import { getProfile } from "@/lib/settings";
+import { liveLinks } from "@/lib/publish";
 import { proofreadAction, publishAction, saveArticleAction, statusAction } from "../../../actions";
 import { articleHistory, axisFor, getArticle, seoFor } from "@/lib/articles";
 import { CATEGORIES, faqsToText, wordCount } from "@/engine/types";
@@ -40,7 +41,7 @@ export default async function EditArticle({ params, searchParams }: { params: Pr
           {a.status !== "draft" && <KeepForm action={statusAction} include="edit"><input type="hidden" name="id" value={a.id} /><input type="hidden" name="to" value="draft" /><button className="btn secondary">Back to draft (edit)</button></KeepForm>}
           {a.status !== "archived" && <KeepForm action={statusAction} include="edit"><input type="hidden" name="id" value={a.id} /><input type="hidden" name="to" value="archived" /><button className="btn danger">Archive</button></KeepForm>}
         </div>
-        {a.published_to.length > 0 && <ul className="small" style={{ marginTop: 12 }}>{a.published_to.map((p, i) => <li key={i}>{p.target}: {p.removed ? <span className="muted">taken down</span> : p.ok ? (p.url ? <a href={p.url} target="_blank" rel="noopener">{p.url}</a> : "ok") : <span style={{ color: "var(--bad)" }}>{p.error}</span>}</li>)}</ul>}
+        {a.published_to.length > 0 && <ul className="small" style={{ marginTop: 12 }}>{liveLinks(a, profile.appUrl).map((p, i) => <li key={i}>{p.target}: {p.removed ? <span className="muted">taken down</span> : p.ok ? (p.url ? <a href={p.url} target="_blank" rel="noopener">{p.url}</a> : "ok") : <span style={{ color: "var(--bad)" }}>{p.error}</span>}</li>)}</ul>}
       </section>
 
       {a.status === "published" && <ShareKit kit={shareKit(a, profile, `${profile.appUrl}/guides/${a.slug}`)} />}
